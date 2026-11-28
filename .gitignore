@@ -6,4 +6,5 @@
 *.sln
 *.log
 *-credentials.json
-*cookies.txt
+*.har
+*.txt

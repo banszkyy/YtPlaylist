@@ -132,4 +132,9 @@ static class Extensions
     static readonly JsonSerializerOptions _jsonSerializerOptions = new(JsonSerializerDefaults.General) { WriteIndented = false };
     static readonly JsonSerializerOptions _jsonSerializerOptionsIndented = new(JsonSerializerDefaults.General) { WriteIndented = true };
     public static string ToJSON<T>(this T value, bool indented = true) => JsonSerializer.Serialize(value, indented ? _jsonSerializerOptionsIndented : _jsonSerializerOptions);
+
+    internal static async Task<JsonElement> ReadAsJsonAsync(this HttpContent httpContent, CancellationToken cancellationToken = default)
+    {
+        return JsonElement.Parse(await httpContent.ReadAsStringAsync(cancellationToken));
+    }
 }

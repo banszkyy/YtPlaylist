@@ -9,13 +9,9 @@ static class Program
     static int Main(string[] args)
     {
 #if DEBUG
-        if (File.Exists("/home/bb/Projects/YtPlaylist/debug-args.jsonc"))
+        if (File.Exists("config.toml"))
         {
-            args = JsonSerializer.Deserialize<string[]>(File.ReadAllText("/home/bb/Projects/YtPlaylist/debug-args.jsonc"), new JsonSerializerOptions
-            {
-                ReadCommentHandling = JsonCommentHandling.Skip,
-                AllowTrailingCommas = true,
-            }) ?? [];
+            args = [ "--config", "config.toml" ];
         }
 #endif
 

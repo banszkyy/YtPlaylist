@@ -10,8 +10,81 @@ public class MetaStringEqualityComparer(ImmutableDictionary<int, string?> map, S
     public int GetHashCode([DisallowNull] string obj) => Confusables.Replace(obj, map).GetHashCode(comparisonType);
 }
 
+[Flags]
+public enum MetaSimilarity
+{
+    None = 0x0,
+
+    IsRemixedMatches = 0x1,
+    RemixerSomewhatMatches = 0x2,
+    RemixerMatches = 0x8,
+
+    TitleSomewhatMatches = 0x10,
+    TitleMatches = 0x80,
+
+    ArtistsLengthMatches = 0x100,
+    ArtistsSomewhatMatches = 0x200,
+    ArtistsMatches = 0x800,
+
+    AcceptableMatch = IsRemixedMatches | RemixerSomewhatMatches | TitleSomewhatMatches | ArtistsSomewhatMatches,
+    PerfectMatch = IsRemixedMatches | RemixerMatches | TitleMatches | ArtistsMatches,
+}
+
 public static partial class MetaGuesser
 {
+    public static MetaSimilarity Similarity(MusicMeta a, MusicMeta b, ImmutableDictionary<int, string?> map, StringComparison comparisonType, int maxDistance = 0)
+    {
+        MetaSimilarity res = MetaSimilarity.None;
+
+        if (string.Equals(a.Title, b.Title, comparisonType))
+        {
+            res |= MetaSimilarity.TitleSomewhatMatches;
+            res |= MetaSimilarity.TitleMatches;
+        }
+        else if (Levenshtein.GetDistance(a.Title, b.Title, CalculationOptions.Default) <= maxDistance)
+        {
+            res |= MetaSimilarity.TitleSomewhatMatches;
+        }
+
+        if (a.Performers.Length == b.Performers.Length)
+        {
+            res |= MetaSimilarity.ArtistsLengthMatches;
+        }
+
+        foreach (string v in a.Performers)
+        {
+            foreach (string w in b.Performers)
+            {
+                if (string.Equals(v, w, comparisonType))
+                {
+                    res |= MetaSimilarity.ArtistsMatches;
+                    res |= MetaSimilarity.ArtistsSomewhatMatches;
+                }
+                else if (Levenshtein.GetDistance(v, w, CalculationOptions.Default) <= maxDistance)
+                {
+                    res |= MetaSimilarity.ArtistsSomewhatMatches;
+                }
+            }
+        }
+
+        if (a.IsRemix == b.IsRemix)
+        {
+            res |= MetaSimilarity.IsRemixedMatches;
+        }
+
+        if (string.Equals(a.RemixedBy, b.RemixedBy, comparisonType))
+        {
+            res |= MetaSimilarity.RemixerMatches;
+            res |= MetaSimilarity.RemixerSomewhatMatches;
+        }
+        else if (Levenshtein.GetDistance(a.RemixedBy, b.RemixedBy, CalculationOptions.Default) <= maxDistance)
+        {
+            res |= MetaSimilarity.RemixerSomewhatMatches;
+        }
+
+        return res;
+    }
+
     public static bool Same(string? a, string? b, ImmutableDictionary<int, string?> map, StringComparison comparisonType, int maxDistance = 0)
     {
         if (string.Equals(a, b, comparisonType)) return true;

@@ -10,7 +10,6 @@ using System.Web;
 using AngleSharp;
 using AngleSharp.Dom;
 using HttpCache;
-using JsonExtensions.Reading;
 
 namespace YtPlaylist.SoundCloud;
 
@@ -50,7 +49,7 @@ sealed partial class SoundCloudClient : IDisposable
                 case "sc_session":
                     {
                         JsonDocument v = JsonDocument.Parse(HttpUtility.UrlDecode(cookie.Value));
-                        sessionId = v.RootElement.GetProperty("id").GetStringOrNull();
+                        sessionId = v.RootElement.GetProperty("id").GetString();
                         break;
                     }
                 case "sc_tracking_user_id":

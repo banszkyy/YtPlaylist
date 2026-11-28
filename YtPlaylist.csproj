@@ -20,21 +20,21 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="AngleSharp" Version="1.5.2" />
+    <PackageReference Include="AngleSharp" Version="1.8.6" />
     <PackageReference Include="CsToml" Version="1.8.6" />
-    <PackageReference Include="Google.Apis.Auth" Version="1.75.0" />
+    <PackageReference Include="Google.Apis.Auth" Version="1.77.0" />
     <PackageReference Include="Google.Apis.Oauth2.v2" Version="1.74.0.1869" />
-    <PackageReference Include="Google.Apis.YouTube.v3" Version="1.75.0.4207" />
+    <PackageReference Include="Google.Apis.YouTube.v3" Version="1.77.0.4309" />
     <PackageReference Include="Quickenshtein" Version="1.5.1" />
     <PackageReference Include="TagLibSharp" Version="2.3.0" />
-    <PackageReference Include="YoutubeExplode" Version="6.6.0" />
-    <PackageReference Include="YoutubeExplode.Converter" Version="6.6.0" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../HttpCache/HttpCache.csproj" />
     <ProjectReference Include="../Logger/Logger.csproj" />
     <ProjectReference Include="../MusicBrainz/src/Hqub.MusicBrainz/Hqub.MusicBrainz.csproj" />
+    <ProjectReference Include="../YoutubeExplode/YoutubeExplode.Converter/YoutubeExplode.Converter.csproj" />
+    <ProjectReference Include="../YoutubeExplode/YoutubeExplode/YoutubeExplode.csproj" />
   </ItemGroup>
 
 </Project>

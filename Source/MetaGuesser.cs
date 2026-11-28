@@ -217,6 +217,26 @@ public static partial class MetaGuesser
         return text;
     }
 
+    public static MusicMeta Guess(SoundCloud.Track track, List<Warning>? warnings = null)
+    {
+        string? artist = Confusables.Replace(track.PublisherMetadata?.Artist, Confusables.Equivalents)?.Trim();
+        string title = (Confusables.Replace(track.Title, Confusables.Equivalents)?.Trim()) ?? string.Empty;
+
+        MusicMeta fromTitle = Guess(title, warnings);
+
+        ImmutableArray<string> artists = artist is null ? fromTitle.Performers.IsEmpty ? ParseArtists(Confusables.Replace(track.User?.Username, Confusables.Equivalents)?.Trim() ?? string.Empty) : fromTitle.Performers : ParseArtists(artist);
+
+        return new MusicMeta(artists, fromTitle.Title)
+        {
+            Album = track.PublisherMetadata?.AlbumTitle,
+            Featuring = fromTitle.Featuring,
+            IsRemix = fromTitle.IsRemix,
+            RemixedBy = fromTitle.RemixedBy,
+            Year = (uint?)track.CreatedAt?.Year ?? default,
+            AlbumArtists = fromTitle.AlbumArtists,
+        };
+    }
+
     static MusicMeta Guess(GenericVideo video, List<Warning>? warnings = null)
     {
         ReadOnlySpan<char> artist = Confusables.Replace(video.Uploader, Confusables.Equivalents).Trim();
@@ -280,6 +300,8 @@ public static partial class MetaGuesser
             Featuring = featuring,
         };
     }
+
+    public static MusicMeta Guess(YoutubeExplode.Search.VideoSearchResult video, List<Warning>? warnings = null) => Guess(new GenericVideo(video.Author.ChannelTitle, video.Title), warnings);
 
     public static MusicMeta Guess(PlaylistVideo video, List<Warning>? warnings = null) => Guess(new GenericVideo(video.Author.ChannelTitle, video.Title), warnings);
 

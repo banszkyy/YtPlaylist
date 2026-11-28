@@ -3,7 +3,6 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using AngleSharp;
 using AngleSharp.Dom;
-using JsonExtensions.Http;
 
 namespace YtPlaylist.SoundCloud;
 
@@ -41,6 +40,43 @@ partial class SoundCloudClient
         if (pageMeta.Hydrations.TryGetValue("user", out JsonElement _user) && _user.ValueKind == JsonValueKind.Object)
         {
             return _user.Deserialize<User>() ?? throw new JsonException();
+        }
+
+        return null;
+    }
+
+    public async Task<Track?> GetTrackFromPermalink(string permalink, CancellationToken cancellationToken = default)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Get, new Uri(permalink, UriKind.Relative));
+        request.Headers.Clear();
+        request.Headers.Add("Cookie", GetCookies());
+        request.Headers.Add("Host", "soundcloud.com");
+        request.Headers.Add("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+        request.Headers.Add("Accept-Language", "en-US,en;q=0.9");
+        request.Headers.Add("Upgrade-Insecure-Requests", "0");
+        request.Headers.Add("Sec-Fetch-Dest", "document");
+        request.Headers.Add("Sec-Fetch-Mode", "navigate");
+        request.Headers.Add("Sec-Fetch-Site", "none");
+        request.Headers.Add("Sec-Fetch-User", "?1");
+        request.Headers.Add("Priority", "u=0, i");
+        request.Headers.Add("Pragma", "no-cache");
+        request.Headers.Add("Cache-Control", "no-cache");
+
+        HttpResponseMessage res = await SendRequest(request, true, cancellationToken);
+        if (res.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
+        res.EnsureSuccessStatusCode();
+        HandleResponse(res);
+
+        string body = await res.Content.ReadAsStringAsync(cancellationToken);
+        IConfiguration config = Configuration.Default;
+        using IBrowsingContext context = BrowsingContext.New(config);
+        using IDocument document = await context.OpenAsync(req => req.Content(body), cancel: cancellationToken);
+
+        HtmlPageMeta pageMeta = ParseHtmlPage(document);
+
+        if (pageMeta.Hydrations.TryGetValue("sound", out JsonElement _user) && _user.ValueKind == JsonValueKind.Object)
+        {
+            return _user.Deserialize<Track>() ?? throw new JsonException();
         }
 
         return null;

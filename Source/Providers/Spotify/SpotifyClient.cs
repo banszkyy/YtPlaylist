@@ -13,7 +13,6 @@ using System.Web;
 using AngleSharp;
 using AngleSharp.Dom;
 using HttpCache;
-using JsonExtensions.Http;
 using Logger;
 
 namespace YtPlaylist.Spotify;
@@ -408,6 +407,8 @@ sealed partial class SpotifyClient : IDisposable
         request.Headers.Add("User-Agent", userAgent);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(MediaTypeNames.Application.Json));
         request.Headers.AcceptLanguage.Add(new StringWithQualityHeaderValue("en-US"));
+        request.Headers.Add("sentry-trace", $"1ac813b331ac4b5e810d62f62f0812fa-808ca486363e5064-0");
+        request.Headers.Add("baggage", $"sentry-environment=production,sentry-release=web-player_2026-10-09_1791504000000_d873ee9db135,sentry-public_key=de32132fc06e4b28965ecf25332c3a25,sentry-trace_id=1ac813b331ac4b5e810d62f62f0812fa,sentry-org_id=22381,sentry-sampled=false,sentry-sample_rand=0.10363480410935544,sentry-sample_rate=0.008");
 
         HttpResponseMessage res = await client.SendAsync(request, cancellationToken: cancellationToken);
         string body = await res.Content.ReadAsStringAsync(cancellationToken);

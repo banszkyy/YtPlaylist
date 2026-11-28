@@ -4,7 +4,6 @@ using System.Net.Http.Headers;
 using System.Net.Mime;
 using System.Text.Json;
 using HttpCache;
-using JsonExtensions.Http;
 
 namespace YtPlaylist;
 

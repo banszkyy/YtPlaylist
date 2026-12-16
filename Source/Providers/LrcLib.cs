@@ -13,7 +13,7 @@ sealed class LrcLib(IRequestCache cache, HarLogger? har) : IDisposable
     {
         c.DefaultRequestHeaders.Add("User-Agent", App.UserAgent);
         c.BaseAddress = new Uri("https://lrclib.net/");
-    });
+    }, cooldownMs: 2500);
 
     public sealed class LyricsResponse
     {

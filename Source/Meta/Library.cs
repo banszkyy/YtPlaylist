@@ -1,6 +1,6 @@
 namespace YtPlaylist;
 
-public class Library : IDisposable
+sealed class Library : IDisposable
 {
     public readonly List<Playlist> Playlists = [];
     public IEnumerable<MusicFile> Musics => Playlists.SelectMany(v => v.Musics).Distinct();

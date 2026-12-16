@@ -2,7 +2,7 @@ using J = System.Text.Json.Serialization.JsonPropertyNameAttribute;
 
 namespace YtPlaylist.Spotify;
 
-public class Error
+sealed class Error
 {
     [J("status")] public long? Status { get; init; }
     [J("code")] public long? Code { get; init; }

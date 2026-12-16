@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace YtPlaylist.SoundCloud;
 
-public class DateOfBirth
+sealed class DateOfBirth
 {
     [JsonPropertyName("month")] public long Month { get; init; }
     [JsonPropertyName("year")] public long Year { get; init; }

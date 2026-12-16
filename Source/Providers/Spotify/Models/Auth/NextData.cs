@@ -2,7 +2,7 @@ using J = System.Text.Json.Serialization.JsonPropertyNameAttribute;
 
 namespace YtPlaylist.Spotify;
 
-public class NextData
+sealed class NextData
 {
     [J("props")] public NextData_Props? Props { get; init; }
     [J("page")] public string? Page { get; init; }

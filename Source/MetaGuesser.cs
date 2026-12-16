@@ -5,7 +5,7 @@ using YoutubeExplode.Playlists;
 
 namespace YtPlaylist;
 
-public static partial class MetaGuesser
+static partial class MetaGuesser
 {
     static readonly FrozenDictionary<char, char> BracketPairs = new Dictionary<char, char>()
     {
@@ -349,10 +349,10 @@ public static partial class MetaGuesser
                 }
             }
 
-            HashSet<string> artists = new(StringComparer.InvariantCultureIgnoreCase);
-            HashSet<string> remixers = new(StringComparer.InvariantCultureIgnoreCase);
-            HashSet<string> publishers = new(StringComparer.InvariantCultureIgnoreCase);
-            HashSet<string> composers = new(StringComparer.InvariantCultureIgnoreCase);
+            HashSet<string> artists = [with(StringComparer.InvariantCultureIgnoreCase)];
+            HashSet<string> remixers = [with(StringComparer.InvariantCultureIgnoreCase)];
+            HashSet<string> publishers = [with(StringComparer.InvariantCultureIgnoreCase)];
+            HashSet<string> composers = [with(StringComparer.InvariantCultureIgnoreCase)];
 
             bool IsMentioned(string name)
             {

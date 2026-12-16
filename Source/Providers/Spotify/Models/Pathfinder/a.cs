@@ -13,25 +13,25 @@ public interface IMaybeEntity
     string? Uri { get; }
 }
 
-public class PathfinderRequest
+sealed class PathfinderRequest
 {
     [J("variables")] public required PathfinderVariables Variables { get; set; }
     [J("operationName")] public required string OperationName { get; set; }
     [J("extensions")] public required RequestExtensions Extensions { get; set; }
 }
 
-public class RequestExtensions
+sealed class RequestExtensions
 {
     [J("persistedQuery")] public required PersistedQuery PersistedQuery { get; set; }
 }
 
-public class PersistedQuery
+sealed class PersistedQuery
 {
     [J("version")] public required long Version { get; set; }
     [J("sha256Hash")] public required string Sha256Hash { get; set; }
 }
 
-public class PathfinderVariables
+sealed class PathfinderVariables
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), J("limit")] public long? Limit { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), J("offset")] public long? Offset { get; set; }
@@ -63,26 +63,26 @@ public class PathfinderVariables
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), J("includeVideoAssociationItems")] public bool? IncludeVideoAssociationItems { get; set; }
 }
 
-public class NewPosition
+sealed class NewPosition
 {
     [J("moveType")] public required string MoveType { get; set; }
     [J("fromUid")] public object? FromUid { get; set; }
 }
 
-public class PathfinderResponse
+sealed class PathfinderResponse
 {
     [J("data")] public required PathfinderResponseData Data { get; set; }
     [J("extensions")] public ResponseExtensions? Extensions { get; set; }
 }
 
-public class PathfinderResponseData
+sealed class PathfinderResponseData
 {
     [J("searchV2")] public SearchV2? Search { get; set; }
     [J("playlistV2")] public Playlist? Playlist { get; set; }
     [J("trackUnion")] public Track0? TrackUnion { get; set; }
 }
 
-public class SearchV2
+sealed class SearchV2
 {
     [J("query")] public string? Query { get; set; }
     [J("albumsV2")] public SearchResponseList<object?>? Albums { get; set; }
@@ -98,24 +98,24 @@ public class SearchV2
     [J("users")] public SearchResponseList<object?>? Users { get; set; }
 }
 
-public class SearchResponseList<T> : Container<T>
+sealed class SearchResponseList<T> : Container<T>
 {
     [J("pagingInfo")] public PagingInfo? PagingInfo { get; set; }
 }
 
-public class ChipOrderItem
+sealed class ChipOrderItem
 {
     [J("typeName")] public string? TypeName { get; set; }
 
     public override string? ToString() => TypeName;
 }
 
-public class TopResults
+sealed class TopResults
 {
     [J("itemsV2")] public required IReadOnlyList<MatchedSearchResultItem> Items { get; set; }
 }
 
-public class MatchedSearchResultItem
+sealed class MatchedSearchResultItem
 {
     [J("item")] public required DataWrapper<SearchResultItem> Item { get; set; }
     [J("matchedFields")] public IReadOnlyList<object>? MatchedFields { get; set; }
@@ -123,7 +123,7 @@ public class MatchedSearchResultItem
     public override string? ToString() => Item.ToString();
 }
 
-public class SearchResultItem : IEntity
+sealed class SearchResultItem : IEntity
 {
     [J("albumOfTrack")] public AlbumOfTrack? AlbumOfTrack { get; set; }
     [J("artists")] public Container<Artist0>? Artists { get; set; }
@@ -161,7 +161,7 @@ public class SearchResultItem : IEntity
     public override string ToString() => $"{Name} <{Uri}>";
 }
 
-public class AlbumOfTrack : IEntity
+sealed class AlbumOfTrack : IEntity
 {
     [J("id")] public string? Id { get; set; }
     [J("name")] public string? Name { get; set; }
@@ -179,25 +179,25 @@ public class AlbumOfTrack : IEntity
     public override string ToString() => $"{Name} <{Uri}>";
 }
 
-public class AssociationsV3
+sealed class AssociationsV3
 {
     [J("audioAssociations")] public Container<object>? AudioAssociations { get; set; }
     [J("videoAssociations")] public Container<object>? VideoAssociations { get; set; }
 }
 
-public class Image
+sealed class Image
 {
     [J("extractedColors")] public ExtractedColors? ExtractedColors { get; set; }
     [J("sources")] public required IReadOnlyList<ImageSource> Sources { get; set; }
 }
 
-public class ExtractedColors
+sealed class ExtractedColors
 {
     [J("colorDark")] public HexColor? ColorDark { get; set; }
     [J("colorRaw")] public HexColor? ColorRaw { get; set; }
 }
 
-public class HexColor
+sealed class HexColor
 {
     [J("hex")] public string? Hex { get; set; }
     [J("isFallback")] public bool? IsFallback { get; set; }
@@ -205,13 +205,13 @@ public class HexColor
     public override string? ToString() => Hex;
 }
 
-public class SquareCoverImage
+sealed class SquareCoverImage
 {
     [J("extractedColorSet")] public ExtractedColorSet? ExtractedColorSet { get; set; }
     [J("image")] public DataWrapper<Image>? Image { get; set; }
 }
 
-public class ExtractedColorSet
+sealed class ExtractedColorSet
 {
     [J("encoreBaseSetTextColor")] public RgbaColor? EncoreBaseSetTextColor { get; set; }
     [J("highContrast")] public Contrast? HighContrast { get; set; }
@@ -219,7 +219,7 @@ public class ExtractedColorSet
     [J("minContrast")] public Contrast? MinContrast { get; set; }
 }
 
-public class RgbaColor
+sealed class RgbaColor
 {
     [J("alpha")] public long Alpha { get; set; }
     [J("blue")] public long Blue { get; set; }
@@ -229,7 +229,7 @@ public class RgbaColor
     public override string ToString() => $"rgba({Red}, {Green}, {Blue}, {Alpha})";
 }
 
-public class Contrast
+sealed class Contrast
 {
     [J("backgroundBase")] public RgbaColor? BackgroundBase { get; set; }
     [J("backgroundTintedBase")] public RgbaColor? BackgroundTintedBase { get; set; }
@@ -238,13 +238,13 @@ public class Contrast
     [J("textSubdued")] public RgbaColor? TextSubdued { get; set; }
 }
 
-public class Container<T>
+class Container<T>
 {
     [J("items")] public IReadOnlyList<T> Items { get; init; } = [];
     [J("totalCount")] public long TotalCount { get; init; } = 0;
 }
 
-public class Artist0 : IEntity
+sealed class Artist0 : IEntity
 {
     [J("profile")] public Profile? Profile { get; set; }
     [J("uri")] public required string Uri { get; set; }
@@ -252,14 +252,14 @@ public class Artist0 : IEntity
     public override string ToString() => $"{Profile} <{Uri}>";
 }
 
-public class Profile
+sealed class Profile
 {
     [J("name")] public string? Name { get; set; }
 
     public override string? ToString() => Name;
 }
 
-public class Attribute
+sealed class Attribute
 {
     [J("key")] public required string Key { get; set; }
     [J("value")] public required string Value { get; set; }
@@ -267,19 +267,19 @@ public class Attribute
     public override string ToString() => $"{Key} = {Value}";
 }
 
-public class ContentRating
+sealed class ContentRating
 {
     [J("label")] public required string Label { get; set; }
 
     public override string ToString() => Label;
 }
 
-public class ContentRatings
+sealed class ContentRatings
 {
     [J("labels")] public IReadOnlyList<string>? Labels { get; set; }
 }
 
-public class Date
+sealed class Date
 {
     [J("isoString")] public string? IsoString { get; set; }
     [J("precision")] public string? Precision { get; set; }
@@ -288,24 +288,24 @@ public class Date
     public override string? ToString() => IsoString ?? Year?.ToString();
 }
 
-public class Duration
+sealed class Duration
 {
     [J("totalMilliseconds")] public long? TotalMilliseconds { get; set; }
 
     public override string? ToString() => TotalMilliseconds.HasValue ? TimeSpan.FromMilliseconds(TotalMilliseconds.Value).ToString() : base.ToString();
 }
 
-public class ReputationTrait
+sealed class ReputationTrait
 {
     [J("verification")] public Verification? Verification { get; set; }
 }
 
-public class Verification
+sealed class Verification
 {
     [J("isVerified")] public bool? IsVerified { get; set; }
 }
 
-public class Owner0 : IEntity
+sealed class Owner0 : IEntity
 {
     [J("avatar")] public CoverArt? Avatar { get; set; }
     [J("name")] public string? Name { get; set; }
@@ -316,7 +316,7 @@ public class Owner0 : IEntity
     public override string ToString() => $"{Name} <{Uri}>";
 }
 
-public class Playability
+sealed class Playability
 {
     [J("playable")] public bool? Playable { get; set; }
     [J("reason")] public string? Reason { get; set; }
@@ -324,20 +324,20 @@ public class Playability
     public override string? ToString() => Reason ?? Playable?.ToString();
 }
 
-public class PlayedState
+sealed class PlayedState
 {
     [J("playPositionMilliseconds")] public long? PlayPositionMilliseconds { get; set; }
     [J("state")] public string? State { get; set; }
 }
 
-public class DataWrapper<T> where T : notnull
+sealed class DataWrapper<T> where T : notnull
 {
     [J("data")] public required T Data { get; set; }
 
     public override string? ToString() => Data.ToString();
 }
 
-public class Podcast : IEntity
+sealed class Podcast : IEntity
 {
     [J("coverArt")] public CoverArt? CoverArt { get; set; }
     [J("mediaType")] public string? MediaType { get; set; }
@@ -348,17 +348,17 @@ public class Podcast : IEntity
     public override string ToString() => $"{Name} <{Uri}>";
 }
 
-public class Restrictions
+sealed class Restrictions
 {
     [J("paywallContent")] public bool PaywallContent { get; set; }
 }
 
-public class VideoPreviewThumbnail
+sealed class VideoPreviewThumbnail
 {
     [J("imagePreview")] public object? ImagePreview { get; set; }
 }
 
-public class DataSource
+sealed class DataSource
 {
     [J("imageFormat")] public string? ImageFormat { get; set; }
     [J("maxHeight")] public long? MaxHeight { get; set; }
@@ -368,30 +368,30 @@ public class DataSource
     public override string ToString() => $"{MaxWidth}x{MaxHeight} {Url}";
 }
 
-public class VisualIdentity
+sealed class VisualIdentity
 {
     [J("sixteenByNineCoverImage")] public SixteenByNineCoverImage? SixteenByNineCoverImage { get; set; }
     [J("squareCoverImage")] public SquareCoverImage? SquareCoverImage { get; set; }
 }
 
-public class SixteenByNineCoverImage
+sealed class SixteenByNineCoverImage
 {
     [J("image")] public object? Image { get; set; }
 }
 
-public class ResponseExtensions
+sealed class ResponseExtensions
 {
     [J("requestIds")] public Dictionary<string, object?>? RequestIds { get; set; }
 }
 
-public class PagingInfo
+sealed class PagingInfo
 {
     [J("limit")] public long? Limit { get; set; }
     [J("offset")] public long? Offset { get; set; }
     [J("nextOffset")] public long? NextOffset { get; set; }
 }
 
-public class Playlist : IMaybeEntity
+sealed class Playlist : IMaybeEntity
 {
     [J("content")] public Contents? Content { get; set; }
     [J("abuseReportingEnabled")] public bool? AbuseReportingEnabled { get; set; }
@@ -415,12 +415,12 @@ public class Playlist : IMaybeEntity
     public override string ToString() => $"{Name} <{Uri}>";
 }
 
-public class Contents : Container<Content>
+sealed class Contents : Container<Content>
 {
     [J("pagingInfo")] public PagingInfo? PagingInfo { get; set; }
 }
 
-public class Content
+sealed class Content
 {
     [J("addedAt")] public Date? AddedAt { get; set; }
     [J("addedBy")] public DataWrapper<Profile1>? AddedBy { get; set; }
@@ -430,7 +430,7 @@ public class Content
     [J("uid")] public string? Uid { get; set; }
 }
 
-public class Profile1 : IEntity
+sealed class Profile1 : IEntity
 {
     [J("avatar")] public object? Avatar { get; set; }
     [J("name")] public string? Name { get; set; }
@@ -441,7 +441,7 @@ public class Profile1 : IEntity
     public override string ToString() => $"{Name} <{Uri}>";
 }
 
-public class ItemV3Data : IEntity
+sealed class ItemV3Data : IEntity
 {
     [J("consumptionExperienceTrait")] public ConsumptionExperienceTrait? ConsumptionExperienceTrait { get; set; }
     [J("identityTrait")] public IdentityTrait? IdentityTrait { get; set; }
@@ -452,7 +452,7 @@ public class ItemV3Data : IEntity
     public override string ToString() => $"<{Uri}>";
 }
 
-public class IdentityTrait
+sealed class IdentityTrait
 {
     [J("contentHierarchyParent")] public ContentHierarchyParent? ContentHierarchyParent { get; set; }
     [J("contributors")] public Container<ContributorsItem>? Contributors { get; set; }
@@ -461,7 +461,7 @@ public class IdentityTrait
     [J("type")] public string? Type { get; set; }
 }
 
-public class ContentHierarchyParent : IEntity
+sealed class ContentHierarchyParent : IEntity
 {
     [J("identityTrait")] public ContentHierarchyParentIdentityTrait? IdentityTrait { get; set; }
     [J("publishingMetadataTrait")] public PublishingMetadataTrait? PublishingMetadataTrait { get; set; }
@@ -470,7 +470,7 @@ public class ContentHierarchyParent : IEntity
     public override string ToString() => $"<{Uri}>";
 }
 
-public class ContributorsItem : IEntity
+sealed class ContributorsItem : IEntity
 {
     [J("name")] public string? Name { get; set; }
     [J("uri")] public required string Uri { get; set; }
@@ -478,26 +478,26 @@ public class ContributorsItem : IEntity
     public override string ToString() => $"{Name} <{Uri}>";
 }
 
-public class ContentHierarchyParentIdentityTrait
+sealed class ContentHierarchyParentIdentityTrait
 {
     [J("name")] public string? Name { get; set; }
 
     public override string ToString() => $"{Name}";
 }
 
-public class PublishingMetadataTrait
+sealed class PublishingMetadataTrait
 {
     [J("firstPublishedAt")] public Date? FirstPublishedAt { get; set; }
 }
 
-public class ConsumptionExperienceTrait
+sealed class ConsumptionExperienceTrait
 {
     [J("contentRatings")] public IReadOnlyList<object>? ContentRatings { get; set; }
     [J("duration")] public Duration? Duration { get; set; }
     [J("formats")] public IReadOnlyList<string>? Formats { get; set; }
 }
 
-public class ItemV2Data : IEntity
+sealed class ItemV2Data : IEntity
 {
     [J("trackDuration")] public Duration? TrackDuration { get; set; }
     [J("uri")] public required string Uri { get; set; }
@@ -515,7 +515,7 @@ public class ItemV2Data : IEntity
     public override string ToString() => $"{Name} <{Uri}>";
 }
 
-public class UserCapabilities
+sealed class UserCapabilities
 {
     [J("canAbuseReport")] public bool? CanAbuseReport { get; set; }
     [J("canAdministratePermissions")] public bool? CanAdministratePermissions { get; set; }
@@ -525,50 +525,50 @@ public class UserCapabilities
     [J("canView")] public bool? CanView { get; set; }
 }
 
-public class Member0
+sealed class Member0
 {
     [J("isOwner")] public bool? IsOwner { get; set; }
     [J("permissionLevel")] public string? PermissionLevel { get; set; }
     [J("user")] public DataWrapper<Owner0>? User { get; set; }
 }
 
-public class SharingInfo
+sealed class SharingInfo
 {
     [J("shareId")] public string? ShareId { get; set; }
     [J("shareUrl")] public Uri? ShareUrl { get; set; }
 }
 
-public class WatchFeedEntrypoint
+sealed class WatchFeedEntrypoint
 {
     [J("entrypointUri")] public string? EntrypointUri { get; set; }
     [J("thumbnailImage")] public DataWrapper<ThumbnailImageData>? ThumbnailImage { get; set; }
     [J("video")] public object? Video { get; set; }
 }
 
-public class ThumbnailImageData
+sealed class ThumbnailImageData
 {
     [J("imageId")] public Uri? ImageId { get; set; }
     [J("imageIdType")] public string? ImageIdType { get; set; }
     [J("sources")] public IReadOnlyList<DataSource>? Sources { get; set; }
 }
 
-public class MeResponse
+sealed class MeResponse
 {
     [J("data")] public required MeResponseData Data { get; set; }
 }
 
-public class MeResponseData
+sealed class MeResponseData
 {
     [J("me")] public required Me Me { get; set; }
 }
 
-public class Me
+sealed class Me
 {
     [J("libraryV3")] public Library? Library { get; set; }
     [J("profile")] public MeProfile? Profile { get; set; }
 }
 
-public class MeProfile : IEntity
+sealed class MeProfile : IEntity
 {
     [J("accountId")] public required string AccountId { get; set; }
     [J("avatar")] public object? Avatar { get; set; }
@@ -581,7 +581,7 @@ public class MeProfile : IEntity
     public override string ToString() => $"{Name ?? Username} <{Uri}>";
 }
 
-public class Library
+sealed class Library
 {
     [J("availableFilters")] public IReadOnlyList<SelectedSortOrder>? AvailableFilters { get; set; }
     [J("availableSortOrders")] public IReadOnlyList<SelectedSortOrder>? AvailableSortOrders { get; set; }
@@ -593,7 +593,7 @@ public class Library
     [J("totalCount")] public long? TotalCount { get; set; }
 }
 
-public class SelectedSortOrder
+sealed class SelectedSortOrder
 {
     [J("id")] public required string Id { get; set; }
     [J("name")] public required string Name { get; set; }
@@ -601,7 +601,7 @@ public class SelectedSortOrder
     public override string ToString() => $"{Name} <{Id}>";
 }
 
-public class ItemElement
+sealed class ItemElement
 {
     [J("addedAt")] public Date? AddedAt { get; set; }
     [J("depth")] public long? Depth { get; set; }
@@ -613,7 +613,7 @@ public class ItemElement
     public override string? ToString() => Item.ToString();
 }
 
-public class ItemItem
+sealed class ItemItem
 {
     [J("_uri")] public string? Uri { get; set; }
     [J("data")] public ItemData2? Data { get; set; }
@@ -621,7 +621,7 @@ public class ItemItem
     public override string? ToString() => Data?.ToString();
 }
 
-public class ItemData2 : IEntity
+sealed class ItemData2 : IEntity
 {
     [J("count")] public long? Count { get; set; }
     [J("image")] public Image? Image { get; set; }
@@ -638,7 +638,7 @@ public class ItemData2 : IEntity
     public override string ToString() => $"{Name} <{Uri}>";
 }
 
-public class Owner1 : IEntity
+sealed class Owner1 : IEntity
 {
     [J("avatar")] public Avatar? Avatar { get; set; }
     [J("id")] public string? Id { get; set; }
@@ -650,12 +650,12 @@ public class Owner1 : IEntity
     public override string ToString() => $"{Name} <{Uri}>";
 }
 
-public class Avatar
+sealed class Avatar
 {
     [J("sources")] public IReadOnlyList<ImageSource>? Sources { get; set; }
 }
 
-public class CreatePlaylistResponse : IEntity
+sealed class CreatePlaylistResponse : IEntity
 {
     [J("uri")] public required string Uri { get; set; }
     [J("revision")] public string? Revision { get; set; }
@@ -663,7 +663,7 @@ public class CreatePlaylistResponse : IEntity
     public override string ToString() => $"<{Uri}>";
 }
 
-public class Track0 : IEntity
+sealed class Track0 : IEntity
 {
     [J("associationsV3")] public AssociationsV3? Associations { get; set; }
     [J("contentRating")] public ContentRating? ContentRating { get; set; }
@@ -685,7 +685,7 @@ public class Track0 : IEntity
     public override string ToString() => $"{Name} <{Uri}>";
 }
 
-public class CopyrightItem
+sealed class CopyrightItem
 {
     [J("text")] public string? Text { get; set; }
     [J("type")] public string? Type { get; set; }
@@ -693,14 +693,14 @@ public class CopyrightItem
     public override string? ToString() => Type;
 }
 
-public class CoverArt
+sealed class CoverArt
 {
     [J("extractedColors")] public ExtractedColors? ExtractedColors { get; set; }
     [J("sources")] public IReadOnlyList<ImageSource>? Sources { get; set; }
 }
 
 
-public class ImageSource
+sealed class ImageSource
 {
     [J("url")] public Uri? Url { get; set; }
     [J("width")] public long? Width { get; set; }
@@ -709,14 +709,14 @@ public class ImageSource
     public override string? ToString() => Height.HasValue && Width.HasValue ? $"{Width}x{Height} {Url}" : Url?.ToString();
 }
 
-public class TracksItem
+sealed class TracksItem
 {
     [J("track")] public Track1? Track { get; set; }
 
     public override string? ToString() => Track?.ToString();
 }
 
-public class Track1 : IEntity
+sealed class Track1 : IEntity
 {
     [J("trackNumber")] public long? TrackNumber { get; set; }
     [J("uri")] public required string Uri { get; set; }
@@ -724,7 +724,7 @@ public class Track1 : IEntity
     public override string ToString() => $"#{TrackNumber} <{Uri}>";
 }
 
-public class Track2 : IEntity
+sealed class Track2 : IEntity
 {
     [J("discography")] public Discography? Discography { get; set; }
     [J("id")] public string? Id { get; set; }
@@ -736,7 +736,7 @@ public class Track2 : IEntity
     public override string ToString() => $"{Profile} <{Uri}>";
 }
 
-public class Artist1 : IEntity
+sealed class Artist1 : IEntity
 {
     [J("date")] public Date? Date { get; set; }
     [J("name")] public string? Name { get; set; }
@@ -750,7 +750,7 @@ public class Artist1 : IEntity
     public override string ToString() => $"{Name} <{Uri}>";
 }
 
-public class Discography
+sealed class Discography
 {
     [J("albums")] public Container<Album>? Albums { get; set; }
     [J("popularReleasesAlbums")] public Container<Artist1>? PopularReleasesAlbums { get; set; }
@@ -758,19 +758,19 @@ public class Discography
     [J("topTracks")] public Container<TopTracksItem>? TopTracks { get; set; }
 }
 
-public class Album
+sealed class Album
 {
     [J("releases")] public Container<Artist1>? Releases { get; set; }
 }
 
-public class TopTracksItem
+sealed class TopTracksItem
 {
     [J("track")] public Track3? Track { get; set; }
 
     public override string? ToString() => Track?.ToString();
 }
 
-public class Track3 : IEntity
+sealed class Track3 : IEntity
 {
     [J("albumOfTrack")] public AlbumOfTrack? AlbumOfTrack { get; set; }
     [J("artists")] public Container<Artist0>? Artists { get; set; }
@@ -787,12 +787,12 @@ public class Track3 : IEntity
     public override string ToString() => $"{Name} <{Uri}>";
 }
 
-public class Previews
+sealed class Previews
 {
     [J("audioPreviews")] public Container<AudioPreview>? AudioPreviews { get; set; }
 }
 
-public class AudioPreview
+sealed class AudioPreview
 {
     [J("url")] public Uri? Url { get; set; }
 
@@ -800,12 +800,12 @@ public class AudioPreview
 
 }
 
-public class RelatedContent
+sealed class RelatedContent
 {
     [J("relatedArtists")] public Container<Artist2>? RelatedArtists { get; set; }
 }
 
-public class Artist2 : IEntity
+sealed class Artist2 : IEntity
 {
     [J("id")] public string? Id { get; set; }
     [J("profile")] public Profile? Profile { get; set; }
@@ -815,7 +815,7 @@ public class Artist2 : IEntity
     public override string ToString() => $"<{Uri}>";
 }
 
-public class Visuals
+sealed class Visuals
 {
     [J("avatarImage")] public Avatar? AvatarImage { get; set; }
 }

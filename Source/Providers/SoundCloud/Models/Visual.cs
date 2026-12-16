@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace YtPlaylist.SoundCloud;
 
-public class Visual
+sealed class Visual
 {
     [JsonPropertyName("urn")] public string? Urn { get; init; }
     [JsonPropertyName("entry_time")] public long? EntryTime { get; init; }

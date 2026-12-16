@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace YtPlaylist.SoundCloud;
 
-public class WebProfile
+sealed class WebProfile
 {
     [JsonPropertyName("url")] public required string Url { get; set; }
     [JsonPropertyName("network")] public string? Network { get; set; }

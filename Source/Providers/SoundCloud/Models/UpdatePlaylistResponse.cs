@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace YtPlaylist.SoundCloud;
 
-public class UpdatePlaylistResponse
+sealed class UpdatePlaylistResponse
 {
     [JsonPropertyName("description")] public string? Description { get; init; }
     [JsonPropertyName("ean")] public object? Ean { get; init; }

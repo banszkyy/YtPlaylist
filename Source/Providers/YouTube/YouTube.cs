@@ -7,7 +7,7 @@ namespace YtPlaylist;
 
 static class YouTube
 {
-    public static async Task FetchMetadata(MusicFile musicFile, YoutubeClient youtube, YouTubeCache? youtubeCache, HarLogger? har, CancellationToken cancellationToken = default)
+    public static async Task FetchMetadata(MusicFile musicFile, YoutubeClient youtube, YouTubeCache? youtubeCache, HarLogger? har, List<MetaGuesser.Warning>? metaWarnings, CancellationToken cancellationToken = default)
     {
         if (musicFile.PlaylistVideo is null) return;
 
@@ -15,7 +15,6 @@ static class YouTube
 
         TagLib.File file = musicFile.TagsFile;
         Diff diff = musicFile.TagsDiff;
-        List<MetaGuesser.Warning> metaWarnings = [];
 
         MusicMeta meta = MetaGuesser.Guess(musicFile.PlaylistVideo, metaWarnings);
 
@@ -63,7 +62,7 @@ static class YouTube
         }
         catch (VideoUnavailableException ex)
         {
-            Log.Error(ex.Message);
+            Log.Error(ex);
         }
         catch (Exception ex)
         {

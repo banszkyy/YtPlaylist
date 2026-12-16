@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace YtPlaylist.SoundCloud;
 
-public class Facet
+sealed class Facet
 {
     [JsonPropertyName("name")] public string? Name { get; init; }
     [JsonPropertyName("facets")] public IReadOnlyList<Facet>? Facets { get; init; }

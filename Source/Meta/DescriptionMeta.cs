@@ -2,7 +2,7 @@ using System.Text;
 
 namespace YtPlaylist;
 
-public struct DescriptionMeta
+struct DescriptionMeta
 {
     public required string YouTubeId { get; set; }
     public string? SpotifyId { get; set; }

@@ -4,14 +4,14 @@ using Quickenshtein;
 
 namespace YtPlaylist;
 
-public class MetaStringEqualityComparer(ImmutableDictionary<int, string?> map, StringComparison comparisonType, int maxDistance) : IEqualityComparer<string>
+class MetaStringEqualityComparer(ImmutableDictionary<int, string?> map, StringComparison comparisonType, int maxDistance) : IEqualityComparer<string>
 {
     public bool Equals(string? x, string? y) => MetaGuesser.Same(x, y, map, comparisonType, maxDistance);
     public int GetHashCode([DisallowNull] string obj) => Confusables.Replace(obj, map).GetHashCode(comparisonType);
 }
 
 [Flags]
-public enum MetaSimilarity
+enum MetaSimilarity
 {
     None = 0x0,
 
@@ -30,7 +30,7 @@ public enum MetaSimilarity
     PerfectMatch = IsRemixedMatches | RemixerMatches | TitleMatches | ArtistsMatches,
 }
 
-public static partial class MetaGuesser
+static partial class MetaGuesser
 {
     public static MetaSimilarity Similarity(MusicMeta a, MusicMeta b, ImmutableDictionary<int, string?> map, StringComparison comparisonType, int maxDistance = 0)
     {

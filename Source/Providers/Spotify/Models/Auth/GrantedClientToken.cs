@@ -3,7 +3,7 @@ using J = System.Text.Json.Serialization.JsonPropertyNameAttribute;
 
 namespace YtPlaylist.Spotify;
 
-public class GrantedClientToken
+sealed class GrantedClientToken
 {
     [J("token")] public required string Token { get; init; }
     [J("expires_after_seconds")] public required long ExpiresAfterSeconds { get; init; }

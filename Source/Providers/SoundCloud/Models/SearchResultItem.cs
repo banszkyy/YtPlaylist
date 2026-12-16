@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace YtPlaylist.SoundCloud;
 
-public class SearchResultItem
+sealed class SearchResultItem
 {
     [JsonPropertyName("artwork_url")] public string? ArtworkUrl { get; init; }
     [JsonPropertyName("caption")] public string? Caption { get; init; }

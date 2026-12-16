@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace YtPlaylist.SoundCloud;
 
-public class Playlist
+sealed class Playlist
 {
     [JsonPropertyName("artwork_url")] public string? ArtworkUrl { get; init; }
     [JsonPropertyName("created_at")] public DateTimeOffset? CreatedAt { get; init; }

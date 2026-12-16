@@ -2,14 +2,14 @@ using System.Diagnostics;
 
 namespace YtPlaylist;
 
-public enum ChangeType
+enum ChangeType
 {
     Create,
     Modify,
     Delete,
 }
 
-public static class Changes
+static class Changes
 {
     public static void Print<T>(IEnumerable<Change<T>> changes, Action<T>? print = null, Func<T, T, bool>? comparison = null) where T : notnull
     {
@@ -46,7 +46,7 @@ public static class Changes
     }
 }
 
-public readonly struct Change<T>(T value, ChangeType type)
+readonly struct Change<T>(T value, ChangeType type)
 {
     public T Value { get; } = value;
     public ChangeType Type { get; } = type;

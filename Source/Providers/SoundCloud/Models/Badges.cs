@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace YtPlaylist.SoundCloud;
 
-public class Badges
+sealed class Badges
 {
     [JsonPropertyName("pro")] public bool? Pro { get; init; }
     [JsonPropertyName("creator_mid_tier")] public bool? CreatorMidTier { get; init; }

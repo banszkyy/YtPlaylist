@@ -5,7 +5,7 @@ using YoutubeExplode.Videos;
 
 namespace YtPlaylist;
 
-public class MusicFile(string path, DescriptionMeta descriptionMeta, MusicMeta meta, Playlist playlist) : IDisposable
+sealed class MusicFile(string path, DescriptionMeta descriptionMeta, MusicMeta meta, Playlist playlist) : IDisposable
 {
     public string Path = path;
     public readonly string Id = descriptionMeta.YouTubeId;

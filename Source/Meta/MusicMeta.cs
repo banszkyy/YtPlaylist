@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace YtPlaylist;
 
-public class MusicMeta(ImmutableArray<string> performers, string title)
+sealed class MusicMeta(ImmutableArray<string> performers, string title)
 {
     [JsonPropertyName("performers"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public ImmutableArray<string> Performers { get; set; } = performers;
     [JsonPropertyName("title"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string Title { get; set; } = title;

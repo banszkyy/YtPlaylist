@@ -1,6 +1,6 @@
 namespace YtPlaylist.SoundCloud;
 
-public enum DurationFilter
+enum DurationFilter
 {
     Any,
     Short,
@@ -9,7 +9,7 @@ public enum DurationFilter
     Epic,
 }
 
-public enum CreatedAtFilter
+enum CreatedAtFilter
 {
     Any,
     LastHour,
@@ -19,7 +19,7 @@ public enum CreatedAtFilter
     LastYear,
 }
 
-public enum LicenseFilter
+enum LicenseFilter
 {
     Any,
     ToModifyCommercially,
@@ -28,7 +28,7 @@ public enum LicenseFilter
 }
 
 
-public class SearchRequestTrackFilter : SearchRequestFilter
+sealed class SearchRequestTrackFilter : SearchRequestFilter
 {
     public string? GenreOrTag { get; set; }
     public string? Genre { get; set; }

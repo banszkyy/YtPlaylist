@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace YtPlaylist.SoundCloud;
 
-public class UpdatePlaylistContent
+sealed class UpdatePlaylistContent
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault), JsonPropertyName("artwork_url")] public object? ArtworkUrl { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault), JsonPropertyName("description")] public object? Description { get; set; }

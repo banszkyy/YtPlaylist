@@ -16,5 +16,7 @@
 			"path": "../YoutubeExplode"
 		}
 	],
-	"settings": {}
+	"settings": {
+		"dotnet.defaultSolution": "YtPlaylist/YtPlaylist.slnx"
+	}
 }

@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace YtPlaylist.SoundCloud;
 
-public class CreatorSubscription
+sealed class CreatorSubscription
 {
     [JsonPropertyName("product")] public Product? Product { get; init; }
 }

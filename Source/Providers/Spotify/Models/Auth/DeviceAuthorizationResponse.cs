@@ -2,7 +2,7 @@ using J = System.Text.Json.Serialization.JsonPropertyNameAttribute;
 
 namespace YtPlaylist.Spotify;
 
-public class DeviceAuthorizationResponse
+sealed class DeviceAuthorizationResponse
 {
     [J("device_code")] public required string DeviceCode { get; init; }
     [J("user_code")] public required string UserCode { get; init; }

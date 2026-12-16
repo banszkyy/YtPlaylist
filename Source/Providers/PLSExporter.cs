@@ -1,6 +1,6 @@
 namespace YtPlaylist.PLS;
 
-public class PLSExporter
+static class PLSExporter
 {
     public static void WriteTo(Playlist playlist, string filename)
     {

@@ -2,7 +2,7 @@ using J = System.Text.Json.Serialization.JsonPropertyNameAttribute;
 
 namespace YtPlaylist.Spotify;
 
-public class SavedClientToken
+sealed class SavedClientToken
 {
     [J("sessionToken")] public required string SessionToken { get; set; }
     [J("clientId")] public required string ClientId { get; set; }

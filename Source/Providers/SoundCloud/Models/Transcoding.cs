@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace YtPlaylist.SoundCloud;
 
-public class Transcoding
+sealed class Transcoding
 {
     [JsonPropertyName("url")] public string? Url { get; init; }
     [JsonPropertyName("preset")] public string? Preset { get; init; }

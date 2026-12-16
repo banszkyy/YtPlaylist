@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace YtPlaylist.SoundCloud;
 
-public class TrackSearchResponse
+sealed class TrackSearchResponse
 {
     [JsonPropertyName("collection")] public required IReadOnlyList<Track> Collection { get; init; }
     [JsonPropertyName("total_results")] public required long TotalResults { get; init; }

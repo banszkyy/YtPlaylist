@@ -1,6 +1,6 @@
 namespace YtPlaylist.M3U;
 
-public class M3UExporter
+static class M3UExporter
 {
     public static void WriteTo(Playlist playlist, string filename)
     {

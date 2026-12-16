@@ -5,7 +5,7 @@ using Logger;
 
 namespace YtPlaylist;
 
-public class Diff
+class Diff
 {
     public readonly struct Change(object? old, object? @new)
     {
@@ -183,7 +183,7 @@ public class Diff
     public void Clear() => _changes.Clear();
 }
 
-public class DiffList(int count)
+sealed class DiffList(int count)
 {
     public readonly struct Change(bool isAdd, Diff? @new)
     {

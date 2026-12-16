@@ -98,9 +98,19 @@ static class MusicBrainz
             }
 
             QueryResult<Recording> res;
+            int waitTimeSec = 0;
+            int retries = 0;
+        retry:
             try
             {
+                if (waitTimeSec != 0) await Task.Delay(TimeSpan.FromSeconds(waitTimeSec), cancellationToken);
                 res = await musicBrainz.Recordings.SearchAsync(queryBuilder.ToString());
+            }
+            catch (WebServiceException ex) when (ex.Message == "The MusicBrainz web server is currently busy. Please try again later." && retries < 10)
+            {
+                waitTimeSec = waitTimeSec == 0 ? 1 : Math.Min(10, waitTimeSec * 2);
+                retries++;
+                goto retry;
             }
             catch (Exception ex)
             {

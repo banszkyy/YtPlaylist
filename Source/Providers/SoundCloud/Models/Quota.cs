@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace YtPlaylist.SoundCloud;
 
-public class Quota
+sealed class Quota
 {
     [JsonPropertyName("unlimited_upload_quota")] public bool UnlimitedUploadQuota { get; init; }
     [JsonPropertyName("upload_seconds_limit")] public long UploadSecondsLimit { get; init; }

@@ -1,6 +1,6 @@
 namespace YtPlaylist.SoundCloud;
 
-public class SearchRequestFilter
+class SearchRequestFilter
 {
     public required string Query { get; set; }
     public int Limit { get; set; } = 10;

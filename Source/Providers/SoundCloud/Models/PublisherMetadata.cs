@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace YtPlaylist.SoundCloud;
 
-public class PublisherMetadata
+sealed class PublisherMetadata
 {
     [JsonPropertyName("id")] public long? Id { get; init; }
     [JsonPropertyName("urn")] public string? Urn { get; init; }

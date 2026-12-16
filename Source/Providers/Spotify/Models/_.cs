@@ -34,7 +34,7 @@ public partial class PipResources
     [J("styles")] public List<Uri>? Styles { get; set; }
 }
 
-public class ServerTimeResponse
+sealed class ServerTimeResponse
 {
     [J("serverTime")] public required long ServerTime { get; set; }
 }

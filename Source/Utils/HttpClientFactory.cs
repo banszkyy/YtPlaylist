@@ -23,7 +23,7 @@ static class HttpClientFactory
         }
     }
 
-    public static MeowHttpClient CreateMeow(string name, IRequestCache? cache = null, HarLogger? logger = null, Action<HttpClient>? clientConfig = null, Action<SocketsHttpHandler>? handlerConfig = null)
+    public static MeowHttpClient CreateMeow(string name, IRequestCache? cache = null, HarLogger? logger = null, Action<HttpClient>? clientConfig = null, Action<SocketsHttpHandler>? handlerConfig = null, int cooldownMs = 1500)
     {
         SocketsHttpHandler httpClientHandler = new()
         {
@@ -38,13 +38,13 @@ static class HttpClientFactory
             pageLogger.InnerHandler = httpClientHandler;
             HttpClient client = new(pageLogger);
             clientConfig?.Invoke(client);
-            return new MeowHttpClient(client, cache, pageLogger);
+            return new MeowHttpClient(client, cache, pageLogger, cooldownMs);
         }
         else
         {
             HttpClient client = new(httpClientHandler);
             clientConfig?.Invoke(client);
-            return new MeowHttpClient(client, cache);
+            return new MeowHttpClient(client, cache, null, cooldownMs);
         }
     }
 }

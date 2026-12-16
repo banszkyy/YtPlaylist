@@ -1,17 +1,16 @@
 using System.Threading.Channels;
-using Hqub.MusicBrainz;
 using Logger;
 using YoutubeExplode;
 using YoutubeExplode.Playlists;
 using YoutubeExplode.Common;
 using System.Collections.Immutable;
 using Google.Apis.YouTube.v3;
-using System.Diagnostics;
 using Quickenshtein;
 using System.Net;
 using HttpCache;
 using YtPlaylist.SoundCloud;
 using YtPlaylist.FFMPEG.Probe;
+using System.Diagnostics;
 
 namespace YtPlaylist;
 
@@ -72,9 +71,46 @@ sealed class App(AppArguments arguments)
             }
         }
 
+        if (false)
+        {
+            await Matcher.Soundcloud2Youtube("/home/bb/Projects/YtPlaylist/meow.txt", Arguments, har, soundcloudCookies, cancellationToken);
+            return;
+        }
+
         YouTubeCache? youTubeCache = new(Path.Combine(Arguments.HttpCachePath, "YouTube"));
 
         Log.Section($"Synchronizing playlists");
+
+        Channel<MusicFile> sourceChannel = Channel.CreateBounded<MusicFile>(new BoundedChannelOptions(32)
+        {
+            FullMode = BoundedChannelFullMode.Wait,
+            SingleReader = true,
+            SingleWriter = true,
+        });
+
+        Channel<MusicFile> destinationChannel = Channel.CreateBounded<MusicFile>(new BoundedChannelOptions(32)
+        {
+            FullMode = BoundedChannelFullMode.Wait,
+            SingleReader = true,
+            SingleWriter = true,
+        });
+
+        List<IPipelineTask<MusicFile>> pipelineStages = [];
+
+        if (Arguments.Metadata)
+        {
+            pipelineStages.Add(new YoutubeMetaPipelineTask(Arguments, har, Changes, youTubeCache));
+            pipelineStages.Add(new MusicbrainzMetaPipelineTask(Arguments, har, Changes));
+        }
+
+        if (Arguments.Lyrics)
+        {
+            pipelineStages.Add(new LyricsPipelineTask(Arguments, har, Changes));
+        }
+
+        Pipeline<MusicFile> pipeline = new(pipelineStages);
+
+        Task pipelineTask = pipeline.RunOnAll(sourceChannel, destinationChannel, cancellationToken);
 
         using (YoutubeClient youtube = new(HttpClientFactory.Create("YouTube", har)))
         {
@@ -190,13 +226,14 @@ sealed class App(AppArguments arguments)
                 foreach (Playlist playlist in library.Playlists)
                 {
                     if (cancellationToken.IsCancellationRequested) return;
-                    progressBar.Step(playlist.Title);
+                    progressBar.Step($"[{playlist.Title}]");
 
                     string outputPath = Path.Combine(Arguments.OutputPath, playlist.Title);
 
-                    await DownloadPlaylist(youtube, playlist, youTubeCache, online, library, outputPath, progressBar, har, cancellationToken);
+                    await DownloadPlaylist(youtube, playlist, youTubeCache, online, library, outputPath, sourceChannel, progressBar, cancellationToken);
                 }
             }
+            sourceChannel.Writer.Complete();
         }
 
         for (int i = 0; i < unexpectedMusicFiles.Count; i++)
@@ -417,66 +454,29 @@ sealed class App(AppArguments arguments)
             }
         }
 
-        if (Arguments.Metadata)
+        Log.Section($"Processing files");
+
+        Task writeTask = Task.Run(async () =>
         {
-            Log.Section($"Fetching metadata");
+            //foreach (MusicFile music in library.Musics)
+            //{
+            //    await sourceChannel.Writer.WriteAsync(music, cancellationToken);
+            //}
+            //sourceChannel.Writer.Complete();
+        }, cancellationToken);
 
-            HttpClient httpClient = HttpClientFactory.Create("MusicBrainz", har);
-            httpClient.DefaultRequestHeaders.Add("User-Agent", UserAgent);
-            httpClient.BaseAddress = new Uri("https://musicbrainz.org/ws/2/");
-
-            using MusicBrainzClient musicBrainz = new(httpClient)
+        Task progressTask = Task.Run(async () =>
+        {
+            using (SteppingProgressBar progressBar = new(library.Playlists.Sum(v => v.Musics.Count)) { MaxWidth = 70 })
             {
-                Cache = string.IsNullOrEmpty(Arguments.HttpCachePath) ? NullCache.Default : new FileRequestCache(Path.Combine(Arguments.HttpCachePath, "MusicBrainz"))
+                await foreach (MusicFile _ in destinationChannel.Reader.ReadAllAsync())
                 {
-                    Timeout = Arguments.HttpCacheLifetime.Value,
-                },
-            };
-
-            try
-            {
-                using (ProgressBar progressBar = new() { MaxWidth = 70 })
-                {
-                    foreach (MusicFile musicFile in library.Musics.ToArray().WithProgress(progressBar, v => v.ToString()))
-                    {
-                        if (cancellationToken.IsCancellationRequested) return;
-                        if (!File.Exists(musicFile.Path)) continue;
-
-                        string outputPath = Path.Combine(Arguments.OutputPath, musicFile.Playlist.Title);
-
-                        string name = Path.GetFileNameWithoutExtension(musicFile.Path);
-                        string? originalFilename = musicFile.PlaylistVideo is not null ? GetFileNameWithoutExtension(musicFile.PlaylistVideo) : null;
-
-                        musicFile.OpenTags();
-
-                        if (string.IsNullOrEmpty(musicFile.TagsFile.Tag.MusicBrainzReleaseId))
-                        {
-                            List<string>? issues = Arguments.IgnoreMetaWarnings ? null : [];
-
-                            await MusicBrainz.FetchMetadata(musicFile, musicBrainz, issues, har, cancellationToken);
-
-                            if (issues is not null && issues.Count > 0)
-                            {
-                                Log.Warning($"MusicBrainz issues for {musicFile.Meta}:");
-                                foreach (string issue in issues)
-                                {
-                                    Log.WarningNoprefix(issue);
-                                }
-                            }
-
-                            if (Arguments.SaveIntermediateTags && musicFile.SaveTags(Arguments.DryRun))
-                            {
-                                Changes.Add(new(musicFile, ChangeType.Modify));
-                            }
-                        }
-                    }
+                    progressBar.Step();
                 }
             }
-            catch (System.Exception ex)
-            {
-                Log.Error(ex);
-            }
-        }
+        }, cancellationToken);
+
+        await Task.WhenAll(writeTask, pipelineTask, progressTask);
 
         if (Arguments.FixFile is not null)
         {
@@ -668,128 +668,8 @@ sealed class App(AppArguments arguments)
             }
         }
 
-        if (Arguments.Lyrics)
         {
-            Log.Section($"Fetching lyrics");
-
-            using LrcLib lrcLib = new(string.IsNullOrEmpty(Arguments.HttpCachePath) ? NullCache.Default : new FileRequestCache(Path.Combine(Arguments.HttpCachePath, "LrcLib"))
-            {
-                Timeout = Arguments.HttpCacheLifetime.Value,
-            }, har);
-            bool failAllOnFail = true;
-            bool fallbackIfBad = true;
-
-            using (ProgressBar progressBar = new() { MaxWidth = 70 })
-            {
-                foreach (MusicFile musicFile in library.Musics.ToArray().WithProgress(progressBar, v => v.ToString()))
-                {
-                    if (cancellationToken.IsCancellationRequested) return;
-                    if (!File.Exists(musicFile.Path)) continue;
-
-                    string lyricsPath = Path.ChangeExtension(musicFile.Path, ".lrc");
-
-                    if (File.Exists(lyricsPath)) continue;
-
-                    musicFile.TagsFile ??= TagLib.File.Create(musicFile.Path, TagLib.ReadStyle.PictureLazy);
-
-                    string outputPath = Path.Combine(Arguments.OutputPath, musicFile.Playlist.Title);
-
-                    if (string.IsNullOrEmpty(musicFile.Meta.Title) || musicFile.Meta.Performers.IsDefaultOrEmpty)
-                    { continue; }
-
-                    try
-                    {
-                        LrcLib.LyricsResponse? lyrics = await lrcLib.FetchLyrics(musicFile.Meta.Performers[0], musicFile.Meta.Title, null, null, cancellationToken);
-                        if (lyrics is null) continue;
-                        if (lyrics.SyncedLyrics is null && lyrics.PlainLyrics is null) continue;
-
-                        TimeSpan lyricsDuration = TimeSpan.FromSeconds(lyrics.Duration);
-                        TimeSpan? videoDuration = musicFile.PlaylistVideo?.Duration;
-
-                        bool isBad = false;
-
-                        if (videoDuration.HasValue)
-                        {
-                            if (Math.Abs(lyricsDuration.TotalMilliseconds - videoDuration.Value.TotalMilliseconds) > 1000)
-                            {
-                                Log.Warning($"Lyrics issue with {musicFile.Meta}:");
-                                Log.WarningNoprefix($"Duration mismatches: Video is {videoDuration.Value} Lyrics is {lyricsDuration}");
-                                isBad = true;
-                            }
-                        }
-
-                        TagLib.Id3v2.SynchedText[]? synchedTexts = null;
-                        string? unsyncedText = null;
-                        string? synchedText = lyrics.SyncedLyrics;
-
-                        if (synchedText is not null)
-                        {
-                            synchedTexts = Lyrics.Parse(synchedText);
-                            if (synchedTexts is null) continue;
-                        }
-
-                        if (lyrics.PlainLyrics is not null)
-                        {
-                            unsyncedText = lyrics.PlainLyrics;
-                        }
-                        else if (synchedTexts is not null)
-                        {
-                            unsyncedText = string.Join('\n', synchedTexts.Select(v => v.Text));
-                        }
-
-                        string lyricsDescription = "LRCLib";
-                        string lyricsLanguage = "eng";
-
-                        TagLib.Id3v2.Tag tag = (TagLib.Id3v2.Tag)musicFile.TagsFile.GetTag(TagLib.TagTypes.Id3v2, true);
-
-                        if (isBad && fallbackIfBad)
-                        {
-                            TagLib.Id3v2.SynchronisedLyricsFrame? frame = TagLib.Id3v2.SynchronisedLyricsFrame.Get(tag, lyricsDescription, lyricsLanguage, TagLib.Id3v2.SynchedTextType.Lyrics, false);
-                            if (frame is not null) tag.RemoveFrame(frame);
-                            synchedTexts = null;
-                            synchedText = null;
-                        }
-
-                        if (synchedTexts is not null)
-                        {
-                            TagLib.Id3v2.SynchronisedLyricsFrame synchronisedLyricsFrame = new(lyricsDescription, lyricsLanguage, TagLib.Id3v2.SynchedTextType.Lyrics)
-                            {
-                                Text = synchedTexts,
-                                Format = TagLib.Id3v2.TimestampFormat.AbsoluteMilliseconds,
-                            };
-                            tag.ReplaceFrame(TagLib.Id3v2.SynchronisedLyricsFrame.Get(tag, synchronisedLyricsFrame.Description, synchronisedLyricsFrame.Language, synchronisedLyricsFrame.Type, true), synchronisedLyricsFrame);
-                        }
-
-                        if (unsyncedText is not null)
-                        {
-                            TagLib.Id3v2.UnsynchronisedLyricsFrame unsynchronisedLyricsFrame = new(lyricsDescription, lyricsLanguage)
-                            {
-                                Text = unsyncedText,
-                            };
-                            tag.ReplaceFrame(TagLib.Id3v2.UnsynchronisedLyricsFrame.Get(tag, unsynchronisedLyricsFrame.Description, unsynchronisedLyricsFrame.Language, true), unsynchronisedLyricsFrame);
-                        }
-
-                        File.WriteAllText(lyricsPath, synchedText ?? unsyncedText);
-
-                        musicFile.TagsFile.Save();
-                        Log.None($"Lyrics added ({lyrics.ArtistName} - {lyrics.TrackName} [{lyrics.AlbumName}] {lyricsDuration})");
-
-                        Changes.Add(new(musicFile, ChangeType.Modify));
-                    }
-                    catch (Exception ex)
-                    {
-                        if (cancellationToken.IsCancellationRequested) return;
-                        Log.Error($"Failed to download lyrics for {musicFile.Meta}");
-                        Log.Error(ex);
-                        if (failAllOnFail) break;
-                        else continue;
-                    }
-                }
-            }
-        }
-
-        {
-            Log.Section($"Checking orphan lyrics");
+            Log.MajorAction($"Checking orphan lyrics");
 
             foreach (Playlist playlist in library.Playlists)
             {
@@ -1268,7 +1148,7 @@ sealed class App(AppArguments arguments)
                 catch (SoundCloudException ex)
                 {
                     Log.Error($"Failed to sync SoundCloud playlists");
-                    Log.Error(ex.Message);
+                    Log.Error(ex);
                 }
                 catch (Exception ex)
                 {
@@ -1508,7 +1388,7 @@ sealed class App(AppArguments arguments)
 
     #region YouTube
 
-    async Task DownloadPlaylist(YoutubeClient youtube, Playlist playlist, YouTubeCache? youTubeCache, List<PlaylistVideo> online, Library library, string path, SteppingProgressBar progressBar, HarLogger? har, CancellationToken cancellationToken = default)
+    async Task DownloadPlaylist(YoutubeClient youtube, Playlist playlist, YouTubeCache? youTubeCache, List<PlaylistVideo> online, Library library, string path, ChannelWriter<MusicFile>? channelWriter, SteppingProgressBar progressBar, CancellationToken cancellationToken = default)
     {
         Channel<PlaylistVideo> channel = Channel.CreateUnbounded<PlaylistVideo>();
 
@@ -1549,19 +1429,19 @@ sealed class App(AppArguments arguments)
 
         for (int i = 0; i < MaxConcurrency; i++)
         {
-            tasks[i + 1] = DownloadPlaylistJob(youtube, playlist, youTubeCache, channel, library, path, progressBar, har, cancellationToken);
+            tasks[i + 1] = DownloadPlaylistJob(playlist, channel, library, path, channelWriter, progressBar, cancellationToken);
         }
 
         await Task.WhenAll(tasks);
     }
 
-    async Task DownloadPlaylistJob(YoutubeClient youtube, Playlist playlist, YouTubeCache? youTubeCache, Channel<PlaylistVideo> channel, Library library, string path, SteppingProgressBar progressBar, HarLogger? har, CancellationToken cancellationToken = default)
+    async Task DownloadPlaylistJob(Playlist playlist, Channel<PlaylistVideo> channel, Library library, string path, ChannelWriter<MusicFile>? channelWriter, SteppingProgressBar progressBar, CancellationToken cancellationToken = default)
     {
         await foreach (PlaylistVideo video in channel.Reader.ReadAllAsync(cancellationToken))
         {
             if (cancellationToken.IsCancellationRequested) break;
-            progressBar.Step();
-            await HandleVideo(youtube, playlist, youTubeCache, video, library, path, har, cancellationToken);
+            progressBar.Step($"[{playlist.Title}] {video.Author} - {video.Title}", 1);
+            await HandleVideo(playlist, video, library, path, channelWriter, cancellationToken);
         }
     }
 
@@ -1571,7 +1451,7 @@ sealed class App(AppArguments arguments)
         return SanitizeFilename($"{meta.GetArtistsText()} - {meta.GetTitleText()}");
     }
 
-    async Task HandleVideo(YoutubeClient youtube, Playlist playlist, YouTubeCache? youtubeCache, PlaylistVideo video, Library library, string path, HarLogger? har, CancellationToken cancellationToken = default)
+    async Task HandleVideo(Playlist playlist, PlaylistVideo video, Library library, string path, ChannelWriter<MusicFile>? channelWriter, CancellationToken cancellationToken = default)
     {
         MusicFile? musicFile = playlist.Musics.FirstOrDefault(v => v.Id == video.Id.Value);
         if (musicFile is not null)
@@ -1599,7 +1479,6 @@ sealed class App(AppArguments arguments)
             {
                 PlaylistVideo = video,
             });
-            Changes.Add(new(musicFile, ChangeType.Modify));
             Log.Debug($"File \"{Path.GetFileName(filename)}\" already exists, skipping download");
             goto meta;
         }
@@ -1670,15 +1549,12 @@ sealed class App(AppArguments arguments)
 
         musicFile.TagsFile.Tag.Description = musicFile.TagsDiff.Modify("Description", musicFile.TagsFile.Tag.Description, musicFile.DescriptionMeta.ToString());
 
-        if (Arguments.Metadata)
-        {
-            await YouTube.FetchMetadata(musicFile, youtube, youtubeCache, har, cancellationToken);
-        }
-
         if (Arguments.SaveIntermediateTags && musicFile.SaveTags(Arguments.DryRun))
         {
             Changes.Add(new(musicFile, ChangeType.Modify));
         }
+
+        if (channelWriter is not null) await channelWriter.WriteAsync(musicFile, cancellationToken);
     }
 
     static async Task<bool> GenericHttpRetryFilter(Exception exception, CancellationToken cancellationToken)

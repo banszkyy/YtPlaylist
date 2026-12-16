@@ -2,7 +2,7 @@ using J = System.Text.Json.Serialization.JsonPropertyNameAttribute;
 
 namespace YtPlaylist.Spotify;
 
-public class NextData_RuntimeConfig
+sealed class NextData_RuntimeConfig
 {
     [J("staticPrefix")] public string? StaticPrefix { get; init; }
     [J("basePath")] public string? BasePath { get; init; }

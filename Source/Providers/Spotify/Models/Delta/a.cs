@@ -3,28 +3,28 @@ using J = System.Text.Json.Serialization.JsonPropertyNameAttribute;
 
 namespace YtPlaylist.Spotify;
 
-public class DeltaRequest
+sealed class DeltaRequest
 {
     [J("deltas")] public required IReadOnlyList<Delta> Deltas { get; set; }
 }
 
-public class Delta
+sealed class Delta
 {
     [J("ops")] public required IReadOnlyList<DeltaOperation> Operations { get; set; }
     [J("info")] public required DeltaInfo Info { get; set; }
 }
 
-public class DeltaInfo
+sealed class DeltaInfo
 {
     [J("source")] public required OperationSource2 Source { get; set; }
 }
 
-public class OperationSource2
+sealed class OperationSource2
 {
     [J("client")] public required string Client { get; set; }
 }
 
-public class DeltaOperation
+sealed class DeltaOperation
 {
     [J("kind")] public required string Kind { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), J("rem")] public RemoveOperation? Remove { get; set; }
@@ -33,69 +33,69 @@ public class DeltaOperation
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), J("updateListAttributes")] public UpdateListAttributesOperation? UpdateListAttributes { get; set; }
 }
 
-public class AddOperation
+sealed class AddOperation
 {
     [J("addFirst")] public required bool AddFirst { get; set; }
     [J("items")] public required IReadOnlyList<AddOperationItem> Items { get; set; }
 }
 
-public class AddOperationItem
+sealed class AddOperationItem
 {
     [J("attributes")] public required Dictionary<string, object> Attributes { get; set; }
     [J("uri")] public required string Uri { get; set; }
 }
 
-public class RemoveOperation
+sealed class RemoveOperation
 {
     [J("items")] public required IReadOnlyList<OperationItem> Items { get; set; }
     [J("itemsAsKey")] public required bool ItemsAsKey { get; set; }
 }
 
-public class UpdateItemAttributesOperation
+sealed class UpdateItemAttributesOperation
 {
     [J("item")] public required OperationItem Item { get; set; }
     [J("newAttributes")] public required UpdateAttributesOperationNewAttributes NewAttributes { get; set; }
 }
 
-public class UpdateListAttributesOperation
+sealed class UpdateListAttributesOperation
 {
     [J("newAttributes")] public required UpdateAttributesOperationNewAttributes NewAttributes { get; set; }
 }
 
-public class UpdateAttributesOperationNewAttributes
+sealed class UpdateAttributesOperationNewAttributes
 {
     [J("values")] public required Dictionary<string, object> Values { get; set; }
 }
 
-public class OperationItem
+sealed class OperationItem
 {
     [J("uri")] public required string Uri { get; set; }
 
     public override string ToString() => $"<{Uri}>";
 }
 
-public class OperationsRequest
+sealed class OperationsRequest
 {
     [J("ops")] public required IReadOnlyList<OperationItem2> Operations { get; set; }
 }
 
-public class OperationItem2
+sealed class OperationItem2
 {
     [J("kind")] public required string Kind { get; set; }
     [J("updateListAttributes")] public required UpdateListAttributes UpdateListAttributes { get; set; }
 }
 
-public class UpdateListAttributes
+sealed class UpdateListAttributes
 {
     [J("newAttributes")] public required NewAttributes NewAttributes { get; set; }
 }
 
-public class NewAttributes
+sealed class NewAttributes
 {
     [J("values")] public required Values2 Values { get; set; }
 }
 
-public class Values2
+sealed class Values2
 {
     [J("name")] public required string Name { get; set; }
 

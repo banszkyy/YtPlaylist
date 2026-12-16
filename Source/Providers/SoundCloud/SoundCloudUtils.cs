@@ -454,7 +454,7 @@ static class SoundCloudUtils
                 List<string> trackKeywords = GetKeywords(Confusables.Replace(item.Title ?? string.Empty, equivalentsAccentsMap).ToLowerInvariant());
                 List<string> queryKeywords = GetKeywords(Confusables.Replace($"{string.Join(' ', searchingMeta.Performers)} {searchingMeta.Title} {searchingMeta.RemixedBy}", equivalentsAccentsMap).ToLowerInvariant());
                 ImmutableArray<string> commonDummies = [
-                    "ft", "feat", "prod", "remix", "free", "x", "official", "audio", "video", "download", "feat_", "prod_", "by", "music", "w", "mp3", "original", "_", "'", "hq", "album", "sound", "release", "song", "visualiser", "hd", "released", "unreleased", "background", "copyright", "animation"
+                    "ft", "feat", "prod", "remix", "free", "x", "official", "audio", "video", "download", "feat_", "prod_", "by", "music", "w", "mp3", "original", "_", "'", "hq", "album", "sound", "release", "song", "visualiser", "visualizer", "hd", "released", "unreleased", "background", "copyright", "animation"
                 ];
                 ImmutableArray<string> genreDummies = [
                     "hardtechno", "industrial", "dubstep", "nightcore", "phonk", "techno", "metal", "trap", "hard", "cyberpunk", "dub", "rock", "ost", "soundtrack"

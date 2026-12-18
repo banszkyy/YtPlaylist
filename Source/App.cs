@@ -230,10 +230,9 @@ sealed class App(AppArguments arguments)
 
                     string outputPath = Path.Combine(Arguments.OutputPath, playlist.Title);
 
-                    await DownloadPlaylist(youtube, playlist, youTubeCache, online, library, outputPath, sourceChannel, progressBar, cancellationToken);
+                    await DownloadPlaylist(youtube, playlist, youTubeCache, online, library, outputPath, null, progressBar, cancellationToken);
                 }
             }
-            sourceChannel.Writer.Complete();
         }
 
         for (int i = 0; i < unexpectedMusicFiles.Count; i++)
@@ -458,11 +457,11 @@ sealed class App(AppArguments arguments)
 
         Task writeTask = Task.Run(async () =>
         {
-            //foreach (MusicFile music in library.Musics)
-            //{
-            //    await sourceChannel.Writer.WriteAsync(music, cancellationToken);
-            //}
-            //sourceChannel.Writer.Complete();
+            foreach (MusicFile music in library.Musics)
+            {
+                await sourceChannel.Writer.WriteAsync(music, cancellationToken);
+            }
+            sourceChannel.Writer.Complete();
         }, cancellationToken);
 
         Task progressTask = Task.Run(async () =>

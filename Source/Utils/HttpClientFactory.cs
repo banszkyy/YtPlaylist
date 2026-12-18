@@ -38,13 +38,13 @@ static class HttpClientFactory
             pageLogger.InnerHandler = httpClientHandler;
             HttpClient client = new(pageLogger);
             clientConfig?.Invoke(client);
-            return new MeowHttpClient(client, cache, pageLogger, cooldownMs);
+            return new MeowHttpClient(client, cache, cooldownMs);
         }
         else
         {
             HttpClient client = new(httpClientHandler);
             clientConfig?.Invoke(client);
-            return new MeowHttpClient(client, cache, null, cooldownMs);
+            return new MeowHttpClient(client, cache, cooldownMs);
         }
     }
 }

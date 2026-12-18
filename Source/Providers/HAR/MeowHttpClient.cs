@@ -7,7 +7,7 @@ using HttpCache;
 
 namespace YtPlaylist;
 
-sealed class MeowHttpClient(HttpClient client, IRequestCache? cache = null, HarLogger.HarPageLogger? logger = null, int cooldownMs = 1500) : IDisposable
+sealed class MeowHttpClient(HttpClient client, IRequestCache? cache = null, int cooldownMs = 1500) : IDisposable
 {
     public HttpClient Client => client;
     DateTimeOffset lastRequestTime;

@@ -12,10 +12,11 @@ static partial class MetaGuesser
         { '(', ')' },
         { '<', '>' },
         { '[', ']' },
-        { '|', '|' },
         { '「', '」' },
         { '【', '】' },
     }.ToFrozenDictionary();
+
+    static readonly ImmutableArray<string> Dummies = ["official", "offical", "4k", "lyric", "free", "d/l", "music", "video", "audio", "visual", "royalty", "visualiser", "visualizer", "copyright", "hd", "original mix", "unreleased", "download"];
 
     public readonly struct Warning(string message, int index)
     {
@@ -159,12 +160,9 @@ static partial class MetaGuesser
 
     static string RemoveDummies(string text)
     {
-        Range[] brackets = GetBracketMeta(text);
-        ImmutableArray<string> dummies = ["official", "music", "video", "audio", "visualizer", "original mix", "unreleased", "download"];
-
         bool IsDummy(string text)
         {
-            foreach (string item in dummies)
+            foreach (string item in Dummies)
             {
                 if (text.Contains(item, StringComparison.InvariantCultureIgnoreCase))
                 {
@@ -173,7 +171,7 @@ static partial class MetaGuesser
                         string[] keywords = text.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                         foreach (string keyword in keywords)
                         {
-                            if (!dummies.Contains(keyword, StringComparer.InvariantCultureIgnoreCase))
+                            if (!Dummies.Contains(keyword, StringComparer.InvariantCultureIgnoreCase))
                             {
                                 return false;
                             }
@@ -185,12 +183,11 @@ static partial class MetaGuesser
             return false;
         }
 
-        foreach (Range bracket in brackets.Reverse())
+        foreach (Range bracket in GetBracketMeta(text).Reverse())
         {
             if (IsDummy(text[bracket]))
             {
-                Range removeRange = Extend(bracket, 1, 1);
-                text = RemoveRange(text, removeRange);
+                text = RemoveRange(text, Extend(bracket, 1, 1));
             }
         }
 

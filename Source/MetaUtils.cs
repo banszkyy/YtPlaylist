@@ -158,25 +158,18 @@ static partial class MetaGuesser
     static Range[] GetBracketMeta(string text)
     {
         List<Range> res = [];
-        int depth = 0;
-        int start = -1;
 
         for (int i = 0; i < text.Length; i++)
         {
-            if (depth > 0 && BracketPairs.Values.Contains(text[i]))
+            if (BracketPairs.TryGetValue(text[i], out char closing) && i + 2 < text.Length)
             {
-                depth--;
-                if (depth == 0 && i > start && start > 0)
+                int start = i + 1;
+                int end = text.IndexOf(closing, start);
+
+                if (end != -1)
                 {
-                    res.Add(start..i);
-                }
-            }
-            else if (BracketPairs.ContainsKey(text[i]))
-            {
-                depth++;
-                if (depth == 1)
-                {
-                    start = i + 1;
+                    res.Add(new Range(start, end));
+                    i = end;
                 }
             }
         }

@@ -1,17 +1,20 @@
 ﻿using System.Collections.Immutable;
-using System.Text.Json;
+using System.Runtime.CompilerServices;
 using Logger;
 
 namespace YtPlaylist;
 
 static class Program
 {
+    static string FilePath([CallerFilePath] string? v = null) => v!;
+
     static int Main(string[] args)
     {
 #if DEBUG
-        if (File.Exists("config.toml"))
+        string debugFilePath = Path.Combine(Path.GetDirectoryName(FilePath())!, "..", "config.toml");
+        if (File.Exists(debugFilePath))
         {
-            args = [ "--config", "config.toml" ];
+            args = ["--config", debugFilePath];
         }
 #endif
 

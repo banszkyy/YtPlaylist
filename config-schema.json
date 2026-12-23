@@ -29,6 +29,10 @@
             "title": "Check for duplicated music",
             "description": "If set to true, it'll check for possibly duplicated music files and optionally deletes them"
         },
+        "check-duplicated-fingerprints": {
+            "type": "boolean",
+            "default": false
+        },
         "reset-meta": {
             "type": "boolean",
             "default": false,
@@ -36,6 +40,14 @@
             "description": "If set to true, it'll reset all the metadata and will start from fresh"
         },
         "check-redundancy": {
+            "type": "boolean",
+            "default": false
+        },
+        "analyze-bpm": {
+            "type": "boolean",
+            "default": false
+        },
+        "analyze-genre": {
             "type": "boolean",
             "default": false
         },

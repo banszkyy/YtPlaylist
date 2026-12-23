@@ -13,10 +13,9 @@
   <PropertyGroup>
     <AssemblyName>ytsync</AssemblyName>
     <OutputType>Exe</OutputType>
-    <PublishSingleFile>true</PublishSingleFile>
-    <SelfContained>true</SelfContained>
     <PublishTrimmed>false</PublishTrimmed>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <UseAppHost>true</UseAppHost>
   </PropertyGroup>
 
   <ItemGroup>
@@ -25,7 +24,9 @@
     <PackageReference Include="Google.Apis.Auth" Version="1.80.0" />
     <PackageReference Include="Google.Apis.Oauth2.v2" Version="1.78.0.1869" />
     <PackageReference Include="Google.Apis.YouTube.v3" Version="1.79.0.4355" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
     <PackageReference Include="Quickenshtein" Version="1.5.1" />
+    <PackageReference Include="RealtimeBpmAnalyzer" Version="6.3.0" />
     <PackageReference Include="TagLibSharp" Version="2.3.0" />
   </ItemGroup>
 

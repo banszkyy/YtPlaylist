@@ -16,6 +16,8 @@ sealed class MusicFile(string path, DescriptionMeta descriptionMeta, MusicMeta m
     public MusicMeta Meta = meta;
     public TagLib.File? TagsFile;
     public Diff? TagsDiff;
+    public uint[]? Fingerprint;
+    public int? BitRate;
 
     [MemberNotNull(nameof(TagsFile))]
     [MemberNotNull(nameof(TagsDiff))]

@@ -9,8 +9,9 @@ using Quickenshtein;
 using System.Net;
 using HttpCache;
 using YtPlaylist.SoundCloud;
-using YtPlaylist.FFMPEG.Probe;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using AngleSharp.Common;
 
 namespace YtPlaylist;
 
@@ -71,13 +72,19 @@ sealed class App(AppArguments arguments)
             }
         }
 
-        if (false)
-        {
-            await Matcher.Soundcloud2Youtube("/home/bb/Projects/YtPlaylist/meow.txt", Arguments, har, soundcloudCookies, cancellationToken);
-            return;
-        }
+        YouTubeCache? youtubeCache = new(Path.Combine(Arguments.HttpCachePath, "YouTube"));
 
-        YouTubeCache? youTubeCache = new(Path.Combine(Arguments.HttpCachePath, "YouTube"));
+        switch (Arguments.Action)
+        {
+            case AppActionMatch action:
+                await Matcher.Soundcloud2Youtube(action.FilePath, Arguments, har, soundcloudCookies, cancellationToken);
+                return;
+            case AppActionSync action:
+                break;
+            default:
+                Log.Error($"Invalid action");
+                return;
+        }
 
         Log.Section($"Synchronizing playlists");
 
@@ -97,9 +104,35 @@ sealed class App(AppArguments arguments)
 
         List<IPipelineTask<MusicFile>> pipelineStages = [];
 
+        if (Arguments.AnalyzeGenre)
+        {
+            bool ok = true;
+            if (Arguments.AnalyzeGenreOnnxModelFilepath is null)
+            {
+                Log.Warning($"ONNX model file not provided or doesn't exists");
+                ok = false;
+            }
+
+            if (Arguments.AnalyzeGenreOnnxModelFilepath is null)
+            {
+                Log.Warning($"ONNX model meta file not provided or doesn't exists");
+                ok = false;
+            }
+
+            if (ok)
+            {
+                pipelineStages.Add(new StyleAnalyzerPipelineTask(Arguments, Arguments.AnalyzeGenreOnnxModelFilepath!, Arguments.AnalyzeGenreOnnxModelMetaFilepath!));
+            }
+        }
+
+        if (Arguments.AnalyzeBPM)
+        {
+            pipelineStages.Add(new BPMAnalyzerPipelineTask(Arguments));
+        }
+
         if (Arguments.Metadata)
         {
-            pipelineStages.Add(new YoutubeMetaPipelineTask(Arguments, har, Changes, youTubeCache));
+            pipelineStages.Add(new YoutubeMetaPipelineTask(Arguments, har, Changes, youtubeCache));
             pipelineStages.Add(new MusicbrainzMetaPipelineTask(Arguments, har, Changes));
         }
 
@@ -114,110 +147,9 @@ sealed class App(AppArguments arguments)
 
         using (YoutubeClient youtube = new(HttpClientFactory.Create("YouTube", har)))
         {
-            Log.MajorAction($"Fetching playlists metadata");
+            await FetchPlaylists(youtube, youtubeCache, playlists, cancellationToken);
 
-            using (ProgressBar progressBar = new() { MaxWidth = 70 })
-            {
-                foreach (string playlistId in Arguments.PlaylistIds.Distinct().ToArray().WithProgress(progressBar, v => v))
-                {
-                    if (!Arguments.UseCache || youTubeCache is null || !youTubeCache.LoadPlaylist(playlistId, out YoutubeExplode.Playlists.Playlist? playlist))
-                    {
-                        try
-                        {
-                            playlist = await youtube.Playlists.GetAsync($"https://youtube.com/playlist?list={playlistId}", cancellationToken);
-                        }
-                        catch (Exception ex)
-                        {
-                            if (cancellationToken.IsCancellationRequested) return;
-                            Log.Error($"Failed to fetch playlist {playlistId}");
-                            Log.Error(ex);
-                            continue;
-                        }
-                        youTubeCache?.SavePlaylist(playlist);
-                    }
-
-                    playlists.Add(playlist);
-                }
-            }
-
-            Log.MajorAction($"Indexing local files");
-
-            using (ProgressBar progressBar = new() { MaxWidth = 70 })
-            {
-                foreach (YoutubeExplode.Playlists.Playlist playlist in playlists.WithProgress(progressBar, v => v.Title))
-                {
-                    string outputPath = Path.Combine(Arguments.OutputPath, playlist.Title);
-
-                    Playlist libraryPlaylist = new(playlist.Title, outputPath, playlist);
-                    library.Playlists.Add(libraryPlaylist);
-
-                    if (!Directory.Exists(outputPath)) Directory.CreateDirectory(outputPath);
-
-                    if (Directory.Exists(outputPath))
-                    {
-                        foreach (string filename in Directory.GetFiles(outputPath, "*.mp3"))
-                        {
-                            if (cancellationToken.IsCancellationRequested) return;
-
-                            TagLib.File tagsFile = TagLib.File.Create(filename, TagLib.ReadStyle.PictureLazy);
-                            DescriptionMeta descriptionMeta = DescriptionMeta.Parse(tagsFile.Tag.Description);
-
-                            if (!string.IsNullOrWhiteSpace(descriptionMeta.YouTubeId))
-                            {
-                                MusicFile musicFile = new(filename, descriptionMeta, new MusicMeta([], Path.GetFileNameWithoutExtension(filename)), libraryPlaylist)
-                                {
-                                    TagsFile = tagsFile,
-                                    TagsDiff = new Diff(),
-                                };
-
-                                if (Arguments.RecreateMetadata)
-                                {
-                                    musicFile.TagsFile.Tag.Album = musicFile.TagsDiff.Modify("Album", musicFile.TagsFile.Tag.Album, default);
-                                    musicFile.TagsFile.Tag.AlbumArtists = musicFile.TagsDiff.Modify("AlbumArtists", musicFile.TagsFile.Tag.AlbumArtists, []);
-                                    musicFile.TagsFile.Tag.BeatsPerMinute = musicFile.TagsDiff.Modify("BeatsPerMinute", musicFile.TagsFile.Tag.BeatsPerMinute, default);
-                                    musicFile.TagsFile.Tag.Composers = musicFile.TagsDiff.Modify("Composers", musicFile.TagsFile.Tag.Composers, []);
-                                    musicFile.TagsFile.Tag.Conductor = musicFile.TagsDiff.Modify("Conductor", musicFile.TagsFile.Tag.Conductor, default);
-                                    musicFile.TagsFile.Tag.Copyright = musicFile.TagsDiff.Modify("Copyright", musicFile.TagsFile.Tag.Copyright, default);
-                                    musicFile.TagsFile.Tag.Disc = musicFile.TagsDiff.Modify("Disc", musicFile.TagsFile.Tag.Disc, default);
-                                    musicFile.TagsFile.Tag.DiscCount = musicFile.TagsDiff.Modify("DiscCount", musicFile.TagsFile.Tag.DiscCount, default);
-                                    musicFile.TagsFile.Tag.Genres = musicFile.TagsDiff.Modify("Genres", musicFile.TagsFile.Tag.Genres, []);
-                                    musicFile.TagsFile.Tag.Grouping = musicFile.TagsDiff.Modify("Grouping", musicFile.TagsFile.Tag.Grouping, default);
-                                    musicFile.TagsFile.Tag.ISRC = musicFile.TagsDiff.Modify("ISRC", musicFile.TagsFile.Tag.ISRC, default);
-                                    musicFile.TagsFile.Tag.MusicBrainzArtistId = musicFile.TagsDiff.Modify("MusicBrainzArtistId", musicFile.TagsFile.Tag.MusicBrainzArtistId, default);
-                                    musicFile.TagsFile.Tag.MusicBrainzDiscId = musicFile.TagsDiff.Modify("MusicBrainzDiscId", musicFile.TagsFile.Tag.MusicBrainzDiscId, default);
-                                    musicFile.TagsFile.Tag.MusicBrainzReleaseArtistId = musicFile.TagsDiff.Modify("MusicBrainzReleaseArtistId", musicFile.TagsFile.Tag.MusicBrainzReleaseArtistId, default);
-                                    musicFile.TagsFile.Tag.MusicBrainzReleaseCountry = musicFile.TagsDiff.Modify("MusicBrainzReleaseCountry", musicFile.TagsFile.Tag.MusicBrainzReleaseCountry, default);
-                                    musicFile.TagsFile.Tag.MusicBrainzReleaseGroupId = musicFile.TagsDiff.Modify("MusicBrainzReleaseGroupId", musicFile.TagsFile.Tag.MusicBrainzReleaseGroupId, default);
-                                    musicFile.TagsFile.Tag.MusicBrainzReleaseId = musicFile.TagsDiff.Modify("MusicBrainzReleaseId", musicFile.TagsFile.Tag.MusicBrainzReleaseId, default);
-                                    musicFile.TagsFile.Tag.MusicBrainzReleaseStatus = musicFile.TagsDiff.Modify("MusicBrainzReleaseStatus", musicFile.TagsFile.Tag.MusicBrainzReleaseStatus, default);
-                                    musicFile.TagsFile.Tag.MusicBrainzReleaseType = musicFile.TagsDiff.Modify("MusicBrainzReleaseType", musicFile.TagsFile.Tag.MusicBrainzReleaseType, default);
-                                    musicFile.TagsFile.Tag.MusicBrainzTrackId = musicFile.TagsDiff.Modify("MusicBrainzTrackId", musicFile.TagsFile.Tag.MusicBrainzTrackId, default);
-                                    musicFile.TagsFile.Tag.Performers = musicFile.TagsDiff.Modify("Performers", musicFile.TagsFile.Tag.Performers, []);
-                                    musicFile.TagsFile.Tag.Pictures = musicFile.TagsDiff.Modify("Pictures", musicFile.TagsFile.Tag.Pictures, []);
-                                    musicFile.TagsFile.Tag.Publisher = musicFile.TagsDiff.Modify("Publisher", musicFile.TagsFile.Tag.Publisher, default);
-                                    musicFile.TagsFile.Tag.RemixedBy = musicFile.TagsDiff.Modify("RemixedBy", musicFile.TagsFile.Tag.RemixedBy, default);
-                                    musicFile.TagsFile.Tag.Title = musicFile.TagsDiff.Modify("Title", musicFile.TagsFile.Tag.Title, default);
-                                    musicFile.TagsFile.Tag.TrackCount = musicFile.TagsDiff.Modify("TrackCount", musicFile.TagsFile.Tag.TrackCount, default);
-                                    musicFile.TagsFile.Tag.Year = musicFile.TagsDiff.Modify("Year", musicFile.TagsFile.Tag.Year, default);
-
-                                    if (Arguments.SaveIntermediateTags && musicFile.SaveTags(Arguments.DryRun))
-                                    {
-                                        Changes.Add(new(musicFile, ChangeType.Modify));
-                                    }
-                                }
-
-                                libraryPlaylist.Musics.Add(musicFile);
-                            }
-                            else
-                            {
-                                unexpectedMusicFiles.Add(filename);
-                            }
-                        }
-                    }
-
-                    if (cancellationToken.IsCancellationRequested) return;
-                }
-            }
+            IndexLocalFiles(playlists, library, unexpectedMusicFiles, cancellationToken);
 
             Log.MajorAction($"Fetching & downloading playlist contents");
 
@@ -230,7 +162,7 @@ sealed class App(AppArguments arguments)
 
                     string outputPath = Path.Combine(Arguments.OutputPath, playlist.Title);
 
-                    await DownloadPlaylist(youtube, playlist, youTubeCache, online, library, outputPath, null, progressBar, cancellationToken);
+                    await DownloadPlaylist(youtube, playlist, youtubeCache, online, library, outputPath, null, progressBar, cancellationToken);
                 }
             }
         }
@@ -804,172 +736,24 @@ sealed class App(AppArguments arguments)
             }
         }
 
-        if (Arguments.CheckDuplicates)
         {
-            Log.Section($"Checking duplicates");
+            List<Duplication> duplicates = [];
 
-            List<ImmutableArray<MusicFile>> duplicates = [];
-            ImmutableArray<MusicFile> all = [.. library.Musics];
-
-            using (ProgressBar progress = new() { MaxWidth = 70 })
+            if (Arguments.CheckDuplicates)
             {
-                for (int i = 0; i < all.Length; i++)
-                {
-                    progress.Report(i, all.Length);
+                Log.Section($"Checking duplicates");
 
-                    MusicFile a = all[i];
-                    if (duplicates.SelectMany(v => v).Any(v => v == a)) continue;
-                    List<MusicFile> dups = [];
-
-                    for (int j = i + 1; j < all.Length; j++)
-                    {
-                        MusicFile b = all[j];
-
-                        if (a.PlaylistVideo is not null && b.PlaylistVideo is not null
-                            && MetaGuesser.Guess(a.PlaylistVideo) == MetaGuesser.Guess(b.PlaylistVideo))
-                        {
-                            goto dupFound;
-                        }
-                        else if (a.Meta.Performers.SequenceEqual(b.Meta.Performers)
-                              && a.Meta.Title == b.Meta.Title
-                              && a.Meta.RemixedBy == b.Meta.RemixedBy)
-                        {
-                            goto dupFound;
-                        }
-                        else if (MetaGuesser.Guess(Path.GetFileNameWithoutExtension(a.Path)) == MetaGuesser.Guess(Path.GetFileNameWithoutExtension(b.Path)))
-                        {
-                            goto dupFound;
-                        }
-
-                        continue;
-                    dupFound:
-
-                        dups.Add(b);
-                    }
-
-                    if (dups.Count > 0)
-                    {
-                        dups.Insert(0, all[i]);
-                        duplicates.Add([.. dups]);
-                    }
-                }
+                duplicates.AddRange(MetaBasedDeduplication.Detect([.. library.Musics], cancellationToken));
             }
 
-            if (duplicates.Count > 0)
+            if (Arguments.CheckDuplicatedFingerprints)
             {
-                Log.Warning($"Possible duplicated music items found:");
-                foreach (ImmutableArray<MusicFile> items in duplicates)
-                {
-                    foreach (MusicFile item in items)
-                    {
-                        Console.Write("    ");
-                        Console.Write('[');
-                        Console.Write(item.Playlist.Title);
-                        Console.Write(']');
-                        Console.Write(' ');
-                        if (item.PlaylistVideo is not null)
-                        {
-                            Console.Write($"{item.PlaylistVideo.Author.ChannelTitle} - {item.PlaylistVideo.Title}");
-                        }
-                        else
-                        {
-                            Console.Write($"{Path.GetFileNameWithoutExtension(item.Path)}");
-                        }
-                        Console.WriteLine();
-                    }
-                }
+                Log.Section($"Checking duplicated fingerprints");
 
-                if (string.IsNullOrWhiteSpace(Arguments.YouTubeCredentialsPath))
-                {
-                    Log.Warning($"Cannot interact with the YouTube API: Credentials path not specified");
-                }
-                else if (!File.Exists(Arguments.YouTubeCredentialsPath))
-                {
-                    Log.Warning($"Cannot interact with the YouTube API: Specified credentials file doesn't exists");
-                }
-                else if (await Log.AskYesNoAsync("Do you want to remove duplicated music videos?", false, cancellationToken))
-                {
-                    Log.MinorAction("Logging in");
-                    YouTubeService yt = await YoutubeServiceFactory.CreateAsync(Arguments.YouTubeCredentialsPath, Path.Combine(Arguments.HttpCachePath, "token_cache"), cancellationToken);
-
-                    foreach (ImmutableArray<MusicFile> _items in duplicates)
-                    {
-                        ImmutableArray<MusicFile> items = [.. _items.Where(v => v.PlaylistVideo is not null)];
-                        if (items.IsEmpty)
-                        {
-                            Log.Warning($"Something went wrong meow");
-                            continue;
-                        }
-
-                        for (int i = 0; i < items.Length; i++)
-                        {
-                            MusicFile item = items[i];
-                            FFProbeResult? probe = await FFMPEG.Probe.FFProbe.Probe(item.Path, cancellationToken);
-                            string? kbps = null;
-                            if (probe is not null)
-                            {
-                                FFMPEG.Probe.Stream? stream = probe.Streams?.FirstOrDefault(v => v.CodecType == "audio");
-                                if (stream is not null && stream.BitRate is not null && int.TryParse(stream.BitRate, out int bitRate))
-                                {
-                                    kbps += $"{(int)(bitRate / 1024)} kbps";
-                                }
-                            }
-
-                            Console.Write("    ");
-                            Console.ForegroundColor = ConsoleColor.Blue;
-                            Console.Write(i + 1);
-                            Console.ResetColor();
-                            Console.Write(" - ");
-                            Console.Write($"[{item.Playlist.Title}] {item.PlaylistVideo.ThrowIfNull().Author} - {item.PlaylistVideo.Title} (check https://www.youtube.com/watch?v={item.PlaylistVideo.Id} ){(kbps is null ? null : $" ({kbps})")}");
-                            Console.WriteLine();
-                        }
-
-                        int index = await Log.AskInputAsync($"Which one do you want to keep? ({1} - {items.Length} or 0 to skip)", bool (string input, out int result) =>
-                        {
-                            if (!int.TryParse(input, out result))
-                            {
-                                Log.Error($"Invalid input");
-                                return false;
-                            }
-
-                            if (result < 0 || result > items.Length)
-                            {
-                                Log.Error($"Input is not in the range [{0}, {items.Length}]");
-                                return false;
-                            }
-
-                            return true;
-                        }, cancellationToken);
-
-                        if (index == 0) continue;
-                        index--;
-
-                        for (int i = 0; i < items.Length; i++)
-                        {
-                            if (i == index) continue;
-                            MusicFile v = items[i];
-
-                            try
-                            {
-                                if (!await YouTubeUtils.RemoveFromPlaylist(yt, v.PlaylistVideo.ThrowIfNull().PlaylistId, v.PlaylistVideo.Id, cancellationToken))
-                                {
-                                    Log.Error($"Video {v.PlaylistVideo.Author.ChannelTitle} - {v.PlaylistVideo.Title} ({v.PlaylistVideo.Id}) not found in playlist {v.PlaylistVideo.Title} ({v.PlaylistVideo.Id}).");
-                                    continue;
-                                }
-
-                                if (!Arguments.DryRun) MusicFile.Delete(v);
-                                Changes.Add(new(v, ChangeType.Delete));
-                                v.Playlist.Musics.Remove(v);
-                                online.Remove(v.PlaylistVideo);
-                            }
-                            catch (Exception ex)
-                            {
-                                Log.Error(ex);
-                            }
-                        }
-                    }
-                }
+                duplicates.AddRange(await FingerprintBasedDeduplication.Detect([.. library.Musics.Where(v => v.Playlist.Title != "BGM Long")], cancellationToken));
             }
+
+            await HandleDuplications(duplicates, online, cancellationToken);
         }
 
         if (Arguments.RegenerateAudicousPlaylists)
@@ -1137,7 +921,7 @@ sealed class App(AppArguments arguments)
                         Console.Write(']');
                         Console.Write(' ');
                         Console.Write(new string(' ', margin - item.Playlist.Title.Length));
-                        Console.Write(ProgressBar.Render((double)item.TotalMatches / item.Playlist.Musics.Count, 10, ProgressBar.Barialle));
+                        Console.Write(ProgressBarBase.Render((double)item.TotalMatches / item.Playlist.Musics.Count, 10, ProgressBarBase.Barialle));
                         Console.Write(' ');
                         Console.Write($"{item.TotalMatches * 100 / item.Playlist.Musics.Count,3}% ({item.TotalMatches}/{item.Playlist.Musics.Count})");
                         Console.WriteLine();
@@ -1318,7 +1102,7 @@ sealed class App(AppArguments arguments)
                         Console.Write(']');
                         Console.Write(' ');
                         Console.Write(new string(' ', margin - item.Playlist.Title.Length));
-                        Console.Write(ProgressBar.Render((double)item.TotalMatches / item.Playlist.Musics.Count, 10, ProgressBar.Barialle));
+                        Console.Write(ProgressBarBase.Render((double)item.TotalMatches / item.Playlist.Musics.Count, 10, ProgressBarBase.Barialle));
                         Console.Write(' ');
                         Log.None($"{item.TotalMatches * 100 / item.Playlist.Musics.Count,3}% ({item.TotalMatches}/{item.Playlist.Musics.Count})");
                     }
@@ -1383,6 +1167,222 @@ sealed class App(AppArguments arguments)
         });
 
         Console.WriteLine();
+    }
+
+    async Task FetchPlaylists(YoutubeClient youtube, YouTubeCache youtubeCache, List<YoutubeExplode.Playlists.Playlist> playlists, CancellationToken cancellationToken)
+    {
+        Log.MajorAction($"Fetching playlists metadata");
+
+        using (ProgressBar progressBar = new() { MaxWidth = 70 })
+        {
+            foreach (string playlistId in Arguments.PlaylistIds.Distinct().ToArray().WithProgress(progressBar, v => v))
+            {
+                if (!Arguments.UseCache || youtubeCache is null || !youtubeCache.LoadPlaylist(playlistId, out YoutubeExplode.Playlists.Playlist? playlist))
+                {
+                    try
+                    {
+                        playlist = await youtube.Playlists.GetAsync($"https://youtube.com/playlist?list={playlistId}", cancellationToken);
+                    }
+                    catch (Exception ex)
+                    {
+                        if (cancellationToken.IsCancellationRequested) return;
+                        Log.Error($"Failed to fetch playlist {playlistId}");
+                        Log.Error(ex);
+                        continue;
+                    }
+                    youtubeCache?.SavePlaylist(playlist);
+                }
+
+                playlists.Add(playlist);
+            }
+        }
+
+    }
+
+    void IndexLocalFiles(IReadOnlyCollection<YoutubeExplode.Playlists.Playlist> playlists, Library library, List<string> unexpectedMusicFiles, CancellationToken cancellationToken)
+    {
+        Log.MajorAction($"Indexing local files");
+
+        using (ProgressBar progressBar = new() { MaxWidth = 70 })
+        {
+            foreach (YoutubeExplode.Playlists.Playlist playlist in playlists.WithProgress(progressBar, v => v.Title))
+            {
+                string outputPath = Path.Combine(Arguments.OutputPath, playlist.Title);
+
+                Playlist libraryPlaylist = new(playlist.Title, outputPath, playlist);
+                library.Playlists.Add(libraryPlaylist);
+
+                if (!Directory.Exists(outputPath)) Directory.CreateDirectory(outputPath);
+
+                if (Directory.Exists(outputPath))
+                {
+                    foreach (string filename in Directory.GetFiles(outputPath, "*.mp3"))
+                    {
+                        if (cancellationToken.IsCancellationRequested) return;
+
+                        TagLib.File tagsFile = TagLib.File.Create(filename, TagLib.ReadStyle.PictureLazy);
+                        DescriptionMeta descriptionMeta = DescriptionMeta.Parse(tagsFile.Tag.Description);
+
+                        if (!string.IsNullOrWhiteSpace(descriptionMeta.YouTubeId))
+                        {
+                            MusicFile musicFile = new(filename, descriptionMeta, new MusicMeta([], Path.GetFileNameWithoutExtension(filename)), libraryPlaylist)
+                            {
+                                TagsFile = tagsFile,
+                                TagsDiff = new Diff(),
+                            };
+
+                            if (Arguments.RecreateMetadata)
+                            {
+                                musicFile.TagsFile.Tag.Album = musicFile.TagsDiff.Modify("Album", musicFile.TagsFile.Tag.Album, default);
+                                musicFile.TagsFile.Tag.AlbumArtists = musicFile.TagsDiff.Modify("AlbumArtists", musicFile.TagsFile.Tag.AlbumArtists, []);
+                                musicFile.TagsFile.Tag.BeatsPerMinute = musicFile.TagsDiff.Modify("BeatsPerMinute", musicFile.TagsFile.Tag.BeatsPerMinute, default);
+                                musicFile.TagsFile.Tag.Composers = musicFile.TagsDiff.Modify("Composers", musicFile.TagsFile.Tag.Composers, []);
+                                musicFile.TagsFile.Tag.Conductor = musicFile.TagsDiff.Modify("Conductor", musicFile.TagsFile.Tag.Conductor, default);
+                                musicFile.TagsFile.Tag.Copyright = musicFile.TagsDiff.Modify("Copyright", musicFile.TagsFile.Tag.Copyright, default);
+                                musicFile.TagsFile.Tag.Disc = musicFile.TagsDiff.Modify("Disc", musicFile.TagsFile.Tag.Disc, default);
+                                musicFile.TagsFile.Tag.DiscCount = musicFile.TagsDiff.Modify("DiscCount", musicFile.TagsFile.Tag.DiscCount, default);
+                                musicFile.TagsFile.Tag.Genres = musicFile.TagsDiff.Modify("Genres", musicFile.TagsFile.Tag.Genres, []);
+                                musicFile.TagsFile.Tag.Grouping = musicFile.TagsDiff.Modify("Grouping", musicFile.TagsFile.Tag.Grouping, default);
+                                musicFile.TagsFile.Tag.ISRC = musicFile.TagsDiff.Modify("ISRC", musicFile.TagsFile.Tag.ISRC, default);
+                                musicFile.TagsFile.Tag.MusicBrainzArtistId = musicFile.TagsDiff.Modify("MusicBrainzArtistId", musicFile.TagsFile.Tag.MusicBrainzArtistId, default);
+                                musicFile.TagsFile.Tag.MusicBrainzDiscId = musicFile.TagsDiff.Modify("MusicBrainzDiscId", musicFile.TagsFile.Tag.MusicBrainzDiscId, default);
+                                musicFile.TagsFile.Tag.MusicBrainzReleaseArtistId = musicFile.TagsDiff.Modify("MusicBrainzReleaseArtistId", musicFile.TagsFile.Tag.MusicBrainzReleaseArtistId, default);
+                                musicFile.TagsFile.Tag.MusicBrainzReleaseCountry = musicFile.TagsDiff.Modify("MusicBrainzReleaseCountry", musicFile.TagsFile.Tag.MusicBrainzReleaseCountry, default);
+                                musicFile.TagsFile.Tag.MusicBrainzReleaseGroupId = musicFile.TagsDiff.Modify("MusicBrainzReleaseGroupId", musicFile.TagsFile.Tag.MusicBrainzReleaseGroupId, default);
+                                musicFile.TagsFile.Tag.MusicBrainzReleaseId = musicFile.TagsDiff.Modify("MusicBrainzReleaseId", musicFile.TagsFile.Tag.MusicBrainzReleaseId, default);
+                                musicFile.TagsFile.Tag.MusicBrainzReleaseStatus = musicFile.TagsDiff.Modify("MusicBrainzReleaseStatus", musicFile.TagsFile.Tag.MusicBrainzReleaseStatus, default);
+                                musicFile.TagsFile.Tag.MusicBrainzReleaseType = musicFile.TagsDiff.Modify("MusicBrainzReleaseType", musicFile.TagsFile.Tag.MusicBrainzReleaseType, default);
+                                musicFile.TagsFile.Tag.MusicBrainzTrackId = musicFile.TagsDiff.Modify("MusicBrainzTrackId", musicFile.TagsFile.Tag.MusicBrainzTrackId, default);
+                                musicFile.TagsFile.Tag.Performers = musicFile.TagsDiff.Modify("Performers", musicFile.TagsFile.Tag.Performers, []);
+                                musicFile.TagsFile.Tag.Pictures = musicFile.TagsDiff.Modify("Pictures", musicFile.TagsFile.Tag.Pictures, []);
+                                musicFile.TagsFile.Tag.Publisher = musicFile.TagsDiff.Modify("Publisher", musicFile.TagsFile.Tag.Publisher, default);
+                                musicFile.TagsFile.Tag.RemixedBy = musicFile.TagsDiff.Modify("RemixedBy", musicFile.TagsFile.Tag.RemixedBy, default);
+                                musicFile.TagsFile.Tag.Title = musicFile.TagsDiff.Modify("Title", musicFile.TagsFile.Tag.Title, default);
+                                musicFile.TagsFile.Tag.TrackCount = musicFile.TagsDiff.Modify("TrackCount", musicFile.TagsFile.Tag.TrackCount, default);
+                                musicFile.TagsFile.Tag.Year = musicFile.TagsDiff.Modify("Year", musicFile.TagsFile.Tag.Year, default);
+
+                                if (Arguments.SaveIntermediateTags && musicFile.SaveTags(Arguments.DryRun))
+                                {
+                                    Changes.Add(new(musicFile, ChangeType.Modify));
+                                }
+                            }
+
+                            libraryPlaylist.Musics.Add(musicFile);
+                        }
+                        else
+                        {
+                            unexpectedMusicFiles.Add(filename);
+                        }
+                    }
+                }
+
+                if (cancellationToken.IsCancellationRequested) return;
+            }
+        }
+    }
+
+    async Task HandleDuplications(List<Duplication> duplicates, List<PlaylistVideo> online, CancellationToken cancellationToken)
+    {
+        if (duplicates.Count == 0) return;
+
+        Log.Warning($"Possible duplicated music items found:");
+        foreach (Duplication duplication in duplicates)
+        {
+            {
+                int? bitRate = duplication.Reference.BitRate ??= await FFMPEG.FFProbe.TryGetBitRate(duplication.Reference.Path, cancellationToken);
+                Log.None($"Reference: [{duplication.Reference.Playlist.Title}] {duplication.Reference.Meta}{(bitRate.HasValue ? $" ({bitRate / 1024} kbps)" : null)}{(duplication.Reference.PlaylistVideo is null ? null : $" {duplication.Reference.PlaylistVideo.Url}")}");
+            }
+            foreach ((MusicFile item, float similarity) in duplication.Duplicates.OrderByDescending(v => v.Similarity))
+            {
+                int? bitRate = duplication.Reference.BitRate ??= await FFMPEG.FFProbe.TryGetBitRate(duplication.Reference.Path, cancellationToken);
+                Log.None($"{similarity * 100:#}%: [{item.Playlist.Title}] {item.Meta}{(bitRate.HasValue ? $" ({bitRate / 1024} kbps)" : null)}{(item.PlaylistVideo is null ? null : $" {item.PlaylistVideo.Url}")}");
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(Arguments.YouTubeCredentialsPath))
+        {
+            Log.Warning($"Cannot interact with the YouTube API: Credentials path not specified");
+            return;
+        }
+
+        if (!File.Exists(Arguments.YouTubeCredentialsPath))
+        {
+            Log.Warning($"Cannot interact with the YouTube API: Specified credentials file doesn't exists");
+            return;
+        }
+
+        if (!await Log.AskYesNoAsync("Do you want to remove duplicated music videos?", false, cancellationToken)) return;
+
+        Log.MinorAction("Logging in");
+        using YouTubeService yt = await YoutubeServiceFactory.CreateAsync(Arguments.YouTubeCredentialsPath, Path.Combine(Arguments.HttpCachePath, "token_cache"), cancellationToken);
+
+        foreach (Duplication _items in duplicates)
+        {
+            ImmutableArray<MusicFile> items = [.. _items.ToEnumerable().Where(v => v.PlaylistVideo is not null)];
+            if (items.IsEmpty)
+            {
+                Log.Warning($"Something went wrong meow");
+                continue;
+            }
+
+            for (int i = 0; i < items.Length; i++)
+            {
+                MusicFile item = items[i];
+                int? bitRate = item.BitRate ??= await FFMPEG.FFProbe.TryGetBitRate(item.Path, cancellationToken);
+
+                Console.Write("    ");
+                Console.ForegroundColor = ConsoleColor.Blue;
+                Console.Write(i + 1);
+                Console.ResetColor();
+                Console.Write(" - ");
+                Console.Write($"[{item.Playlist.Title}] {item.PlaylistVideo.ThrowIfNull().Author} - {item.PlaylistVideo.Title} (check https://www.youtube.com/watch?v={item.PlaylistVideo.Id} ){(bitRate is null ? null : $" ({bitRate.Value / 1024} kbps)")}");
+                Console.WriteLine();
+            }
+
+            int index = await Log.AskInputAsync($"Which one do you want to keep? ({1} - {items.Length} or 0 to skip)", bool (string input, out int result) =>
+            {
+                if (!int.TryParse(input, out result))
+                {
+                    Log.Error($"Invalid input");
+                    return false;
+                }
+
+                if (result < 0 || result > items.Length)
+                {
+                    Log.Error($"Input is not in the range [{0}, {items.Length}]");
+                    return false;
+                }
+
+                return true;
+            }, cancellationToken);
+
+            if (index == 0) continue;
+            index--;
+
+            for (int i = 0; i < items.Length; i++)
+            {
+                if (i == index) continue;
+                MusicFile v = items[i];
+
+                try
+                {
+                    if (!await YouTubeUtils.RemoveFromPlaylist(yt, v.PlaylistVideo.ThrowIfNull().PlaylistId, v.PlaylistVideo.Id, cancellationToken))
+                    {
+                        Log.Error($"Video {v.PlaylistVideo.Author.ChannelTitle} - {v.PlaylistVideo.Title} ({v.PlaylistVideo.Id}) not found in playlist {v.PlaylistVideo.Title} ({v.PlaylistVideo.Id}).");
+                        continue;
+                    }
+
+                    if (!Arguments.DryRun) MusicFile.Delete(v);
+                    Changes.Add(new(v, ChangeType.Delete));
+                    v.Playlist.Musics.Remove(v);
+                    online.Remove(v.PlaylistVideo);
+                }
+                catch (Exception ex)
+                {
+                    Log.Error(ex);
+                }
+            }
+        }
     }
 
     #region YouTube

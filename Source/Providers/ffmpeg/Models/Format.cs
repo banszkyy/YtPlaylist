@@ -1,6 +1,6 @@
 using J = System.Text.Json.Serialization.JsonPropertyNameAttribute;
 
-namespace YtPlaylist.FFMPEG.Probe;
+namespace YtPlaylist.FFMPEG;
 
 sealed class Format
 {

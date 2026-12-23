@@ -2,14 +2,14 @@
 
 [![.Net 11.0](https://img.shields.io/badge/11.0-606060?style=flat-square&logo=dotnet&labelColor=512BD4)](#)
 
-Downloads and synchronizes YouTube playlists as MP3 files so you can listen to them offline!!! (it also syncs it to SoundCloud :p)
+Downloads and synchronizes YouTube playlists as MP3 files so you can listen to them offline!!!
 
 ## Features
 
 ### Synchronizing
 
-- Downloads all missing music files that are in your playlist
-- Deletes all music files that you deleted from the playlist
+- Downloads all missing music files that are in the playlists.
+- Deletes all music files that you deleted from the playlists.
 
 > [!NOTE]
 > It will create subdirectories for each YouTube playlist.
@@ -31,16 +31,17 @@ Downloads and synchronizes YouTube playlists as MP3 files so you can listen to t
 
 - Warns you if you have the same music in multiple different playlists.
 - Warns you if you have very extremely suspiciously similar music files.
+- **WIP** Warns you if you have similar music based on it's audio fingerprint.
 
 If you specify `--youtube-credentials`, you can also remove the duplicated music from the command line.
 
 ### SoundCloud sync
 
-- **WIP** Synchronizes the YouTube playlists to [<img src="https://a-v2.sndcdn.com/assets/images/sc-icons/favicon-48x48-8466dd3758.png" width=16 height=16> SoundCloud](https://soundcloud.com/)
+- **WIP** Synchronizes the YouTube playlists to [<img src="https://a-v2.sndcdn.com/assets/images/sc-icons/favicon-48x48-8466dd3758.png" width=16 height=16> SoundCloud](https://soundcloud.com/).
 
 ### Spotify sync
 
-- **WIP** Synchronizes the YouTube playlists to [<img src="https://open.spotifycdn.com/cdn/images/favicon32.b64ecc03.png" width=16 height=16> Spotify](https://open.spotify.com/)
+- **WIP** Synchronizes the YouTube playlists to [<img src="https://open.spotifycdn.com/cdn/images/favicon32.b64ecc03.png" width=16 height=16> Spotify](https://open.spotify.com/).
 
 ## Example Usage
 
@@ -48,26 +49,30 @@ If you specify `--youtube-credentials`, you can also remove the duplicated music
 ytsync -p https://music.youtube.com/playlist?list=PLCXNT9D5QsgZZrogN4KV__ImVNQWTmRjs -o ./Music
 ```
 
-This will download the playlist into the `./Music/PLAYLIST_NAME/` directory, where `PLAYLIST_NAME` is the name of the specified playlist on YouTube
+This will download the playlist into the `./Music/PLAYLIST_NAME/` directory, where `PLAYLIST_NAME` is the name of the specified playlist on YouTube.
 
 > [!TIP]
-> You can also just pass the playlist id instead of the full url
+> You can also just pass the playlist id instead of the full url.
 
 ## Arguments
 
-- `-p|--playlist <id>` - The YouTube playlist id to download (you can specify more)
-- `-o|--output <path>` - Output directory to sync the playlists to
-- `--no-download` - Don't download any YouTube music videos
-- `--no-metadata` - Don't fetch any song metadata
-- `--no-lyrics` - Don't fetch song lyrics
-- `--http-cache <path>` - Directory to save the HTTP cache to (so it'll use the cache instead of fetching the APIs)
-- `--cache-lifetime <timespan>` - Maximum lifetime of a cache entry.<br/>
+- `-p|--playlist URL OR ID`               - Adds the playlist to be synchronized (you can specify multiple)
+- `-o|--output FILE`                      - Output directory of the local music library
+- `-c|--config FILE`                      - Path of the configuration file
+- `--use-cache`                           - Forces to use the cache instead of using the latest YouTube playlist state
+- `--reset-meta`                          - Resets all metadata before doing anything
+- `--dry`                                 - Dry run - Will not write anything
+- `--no-download`                         - Disables downloading of missing music files
+- `--no-lyrics`                           - Disables downloading of lyrics
+- `--http-cache DIRECTORY`                - Directory to use as HTTP cache
+- `--cache-lifetime TIMESPAN`             - Lifetime of a cache entry<br/>
 
 <details>
 <summary>Timespan formatting</summary>
 <br/>
 
 **Timespan values:**
+
 - `0` - expires immediately
 - `i` - never expires
 - `XY` where `X` is a positive integer and `Y` is `s` or `m` or `h` or `d` or `w` or `M` or `y`.<br/>
@@ -86,32 +91,50 @@ This will download the playlist into the `./Music/PLAYLIST_NAME/` directory, whe
 <br/>
 </details>
 
-- `--ignore-meta-warnings` - Ignores all warnings related to metadata parsing, or if it has troubles finding the MusicBrainz record
-- `--youtube-credentials <path>` - File to save the credentials when interacting with the YouTube API
-- `--soundcloud-credentials <path>` - Credentials to use when interacting with the SoundCloud API
-- `--cookies <path>` - [Netscape cookies file](https://everything.curl.dev/http/cookies/fileformat.html) to extract credentials from ([Get cookies.txt LOCALLY](https://github.com/kairi003/Get-cookies.txt-LOCALLY#from-webstore)) (you can specify multiple)
-- `--check-redundancy` - Checks for similar meta tags across all music files, like artist names with different capitalization or a few letter differences
-- `--check-duplicates` - Checks for duplicate music based on the meta tags. Music with the same YouTube id will always be checked for
-- `--regenerate-audicous-playlists` - Regenerates your Audicous playlists (stored in `$HOME/.config/audacious/playlists`)
-- `--sync-soundcloud-playlists` - **WIP** Synchronizes your SoundCloud playlists with your YouTube playlists (YouTube -> SoundCloud)
-- `--sound-cloud-ignore <id/name>` - Don't sync this playlist to SoundCloud. You can specify by playlist id or name (you can specify multiple)
-- `--ignore-soundcloud-match-warnings` - Ignores warnings related to SoundCloud track matching
-- `--ytdlp <arg>` - Additional ytdlp argument (you can specify multiple)
-- `--save-intermediate-tags` - Saves ID3v2 tags after they are being changed. Will skew up the final diff info, but the tags will be saved if you terminate the app
-- `--export-m3u` - Exports the playlists to [M3U](https://en.wikipedia.org/wiki/M3U) files.
-- `--export-pls` - Exports the playlists to [PLS](https://en.wikipedia.org/wiki/PLS_(file_format)) files.
-- `--use-cache` - For testing only
-- `--reset-meta` - For testing only
-- `--dry` - For testing only
+- `--ignore-meta-warnings`                - Ignores all metadata related warnings
+- `--ignore-match-warnings`               - Ignores all match related warnings
+- `--sync-ignore VALUE`                   - Ignores the specified music from syncing it to other platforms
+- `--save-intermediate-tags`              - Saves IDv3 tags right after they're updated instead of saving them all at the end
+- `--ytdlp ARG`                           - Additional arguments to ytdlp
+- `--fixfile FILE`                        - Path to the file to use as fixfile
+- `--har FILE`                            - Path to save the network log as HAR
+
+- `--regenerate-audicous-playlists`       - Regenerates the Audicous playlists
+- `--export-m3u`                          - Exports playlists into [M3U](https://en.wikipedia.org/wiki/M3U) files
+- `--export-pls`                          - Exports playlists into [PLS](https://en.wikipedia.org/wiki/PLS_(file_format)) files
+
+- `--check-redundancy`                    - Checks similar artist and album names
+- `--check-duplicates`                    - Checks similar music by their metadata
+- `--check-duplicated-fingerprints`       - Checks similar music by their audio fingerprint
+
+- `--analyze-bpm`                         - Calculates the beat per minute
+- `--analyze-genre`                       - Calculates the genre
+- `--analyze-genre-onnx-model FILE`       - Path to the .onnx model file
+- `--analyze-genre-onnx-model-meta FILE`  - Path to the .json model metadata file
+
+- `--youtube-credentials FILE`            - Path to the YouTube credentials file
+
+- `--sync-soundcloud-playlists`           - Synchronizes the YouTube playlists to SoundCloud
+- `--soundcloud-credentials FILE`         - Path to the SoundCloud credentials file
+- `--soundcloud-cookies FILE`             - Path to the SoundCloud [Netscape cookies file](https://everything.curl.dev/http/cookies/fileformat.html) to use for auth (you can specify multiple) ([Get cookies.txt LOCALLY](https://github.com/kairi003/Get-cookies.txt-LOCALLY#from-webstore))
+- `--soundcloud-debug DIRECTORY`          - Output directory of debug info generated during SoundCloud syncing
+- `--soundcloud-sync-ignore VALUE`        - Ignores the playlist from syncing it to SoundCloud (you can specify multiple)
+
+- `--sync-spotify-playlists`              - Synchronizes the YouTube playlists to Spotify
+- `--spotify-credentials FILE`            - Path to the Spotify credentials file
+- `--spotify-cookies FILE`                - Path to the Spotify [Netscape cookies file](https://everything.curl.dev/http/cookies/fileformat.html) to use for auth (you can specify multiple) ([Get cookies.txt LOCALLY](https://github.com/kairi003/Get-cookies.txt-LOCALLY#from-webstore))
+- `--spotify-debug DIRECTORY`             - Output directory of debug info generated during Spotify syncing
+- `--spotify-sync-ignore VALUE`           - Ignores the playlist from syncing it to Spotify (you can specify multiple)
 
 > [!NOTE]
 > For the arguments where you can specify multiple, you have to write the argument name too:
-> Instead of `--playlist meowmeow1 wiwiwi` you should write `--playlist meowmeow1 --playlist wiwiwi`
+> Instead of `--playlist meowmeow1 wiwiwi` you should write `--playlist meowmeow1 --playlist wiwiwi`.
 
 ## Runtime Dependencies
 
-- `ffmpeg`
-- `yt-dlp`
+- [ffmpeg](https://ffmpeg.org/download.html)
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp/wiki/Installation)
+- [chromaprint](https://acoustid.org/chromaprint) (optional)
 
 ## Build Dependencies
 

@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using Logger;
 
-namespace YtPlaylist.FFMPEG.Probe;
+namespace YtPlaylist.FFMPEG;
 
 static class FFProbe
 {
@@ -27,5 +27,18 @@ static class FFProbe
 
         string res = await process.StandardOutput.ReadToEndAsync(cancellationToken);
         return JsonSerializer.Deserialize<FFProbeResult>(res);
+    }
+
+    public static async Task<int?> TryGetBitRate(string filename, CancellationToken cancellationToken = default)
+    {
+        FFProbeResult? probe = await Probe(filename, cancellationToken);
+        if (probe is null) return null;
+
+        Stream? stream = probe.Streams?.FirstOrDefault(v => v.CodecType == "audio");
+        if (stream is null) return null;
+        if (stream.BitRate is null) return null;
+
+        if (!int.TryParse(stream.BitRate, out int bitRate)) return null;
+        return bitRate;
     }
 }

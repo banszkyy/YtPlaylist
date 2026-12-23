@@ -1,5 +1,5 @@
 using Logger;
-using YtPlaylist.FFMPEG.Probe;
+using YtPlaylist.FFMPEG;
 
 namespace YtPlaylist.Audacious;
 
@@ -93,7 +93,7 @@ static class AudaciousUtils
                         FFProbeResult? ffprobeRes = await FFProbe.Probe(item.Path, cancellationToken);
                         if (ffprobeRes is null) continue;
 
-                        FFMPEG.Probe.Stream? stream = ffprobeRes.Streams?.FirstOrDefault(v => v.CodecType == "audio");
+                        FFMPEG.Stream? stream = ffprobeRes.Streams?.FirstOrDefault(v => v.CodecType == "audio");
 
                         if (stream is null)
                         {

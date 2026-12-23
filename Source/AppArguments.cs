@@ -11,6 +11,7 @@ namespace YtPlaylist;
 
 sealed partial class AppArguments
 {
+    public AppAction? Action { get; private set; }
     public ImmutableArray<string> PlaylistIds { get; private set; } = [];
     public bool UseCache { get; private set; }
     [NotNull] public string? HttpCachePath { get; private set; }
@@ -27,10 +28,15 @@ sealed partial class AppArguments
     public bool Metadata { get; private set; } = true;
     public bool Lyrics { get; private set; } = true;
     [NotNull] public string? OutputPath { get; private set; }
+    public bool AnalyzeBPM { get; private set; }
+    public bool AnalyzeGenre { get; private set; }
+    public string? AnalyzeGenreOnnxModelFilepath { get; private set; }
+    public string? AnalyzeGenreOnnxModelMetaFilepath { get; private set; }
     public bool IgnoreMetaWarnings { get; private set; }
     public bool RecreateMetadata { get; private set; }
     public bool CheckRedundancy { get; private set; }
     public bool CheckDuplicates { get; private set; }
+    public bool CheckDuplicatedFingerprints { get; private set; }
     public bool RegenerateAudicousPlaylists { get; private set; }
     public bool ExportM3U { get; private set; }
     public bool ExportPLS { get; private set; }
@@ -50,7 +56,65 @@ sealed partial class AppArguments
         AppArguments v = new();
         bool success = true;
 
-        for (int i = 0; i < args.Length; i++)
+        string? action = null;
+        int i = 0;
+        if (i < args.Length)
+        {
+            if (!args[i].StartsWith('-'))
+            {
+                action = args[i];
+                i++;
+            }
+        }
+
+        switch (action)
+        {
+            case "match":
+                if (i >= args.Length)
+                {
+                    Log.Error($"Expected a matching operation");
+                    success = false;
+                    break;
+                }
+
+                switch (args[i])
+                {
+                    case "soundcloud2youtube":
+                        i++;
+
+                        if (i >= args.Length)
+                        {
+                            Log.Error($"Expected a file path");
+                            success = false;
+                            break;
+                        }
+
+                        string filePath = args[i];
+                        i++;
+
+                        v.Action = new AppActionMatch()
+                        {
+                            Type = AppActionMatchType.Soundcloud2Youtube,
+                            FilePath = filePath,
+                        };
+                        break;
+                    default:
+                        Log.Error($"Invalid matching operation \"{args[i]}\"");
+                        success = false;
+                        break;
+                }
+
+                break;
+            case "sync":
+                i++;
+                v.Action = new AppActionSync();
+                break;
+            default:
+                v.Action = new AppActionSync();
+                break;
+        }
+
+        for (; i < args.Length; i++)
         {
             if (args[i].StartsWith("---")) continue;
 
@@ -296,9 +360,51 @@ sealed partial class AppArguments
                     if (v.CheckRedundancy) Log.Warning($"Argument \"{args[i]}\" already passed");
                     v.CheckRedundancy = true;
                     break;
+                case "--analyze-bpm":
+                    if (v.AnalyzeBPM) Log.Warning($"Argument \"{args[i]}\" already passed");
+                    v.AnalyzeBPM = true;
+                    break;
+                case "--analyze-genre":
+                    if (v.AnalyzeGenre) Log.Warning($"Argument \"{args[i]}\" already passed");
+                    v.AnalyzeGenre = true;
+                    break;
+                case "--analyze-genre-onnx-model":
+                    if (i + 1 == args.Length)
+                    {
+                        Log.Error($"Expected a value after the argument {args[i]}");
+                        success = false;
+                        continue;
+                    }
+
+                    v.AnalyzeGenreOnnxModelFilepath = args[++i];
+                    if (!File.Exists(v.AnalyzeGenreOnnxModelFilepath))
+                    {
+                        Log.Warning($"File \"{v.AnalyzeGenreOnnxModelFilepath}\" doesn't exists");
+                        v.AnalyzeGenreOnnxModelFilepath = null;
+                    }
+                    break;
+                case "--analyze-genre-onnx-model-meta":
+                    if (i + 1 == args.Length)
+                    {
+                        Log.Error($"Expected a value after the argument {args[i]}");
+                        success = false;
+                        continue;
+                    }
+
+                    v.AnalyzeGenreOnnxModelMetaFilepath = args[++i];
+                    if (!File.Exists(v.AnalyzeGenreOnnxModelMetaFilepath))
+                    {
+                        Log.Warning($"File \"{v.AnalyzeGenreOnnxModelMetaFilepath}\" doesn't exists");
+                        v.AnalyzeGenreOnnxModelMetaFilepath = null;
+                    }
+                    break;
                 case "--check-duplicates":
                     if (v.CheckDuplicates) Log.Warning($"Argument \"{args[i]}\" already passed");
                     v.CheckDuplicates = true;
+                    break;
+                case "--check-duplicated-fingerprints":
+                    if (v.CheckDuplicatedFingerprints) Log.Warning($"Argument \"{args[i]}\" already passed");
+                    v.CheckDuplicatedFingerprints = true;
                     break;
                 case "--regenerate-audicous-playlists":
                     if (v.RegenerateAudicousPlaylists) Log.Warning($"Argument \"{args[i]}\" already passed");
@@ -565,6 +671,11 @@ sealed partial class AppArguments
             v.CheckDuplicates = checkDuplicates;
         }
 
+        if (doc.RootNode["check-duplicated-fingerprints"].TryGetBool(out bool checkDuplicatedFingerprints))
+        {
+            v.CheckDuplicatedFingerprints = checkDuplicatedFingerprints;
+        }
+
         if (doc.RootNode["lyrics"].TryGetBool(out bool lyrics))
         {
             v.Lyrics = lyrics;
@@ -588,6 +699,42 @@ sealed partial class AppArguments
         if (doc.RootNode["check-redundancy"].TryGetBool(out bool checkRedundancy))
         {
             v.CheckRedundancy = checkRedundancy;
+        }
+
+        if (doc.RootNode["analyze-bpm"].TryGetBool(out bool analyzeBpm))
+        {
+            v.AnalyzeBPM = analyzeBpm;
+        }
+
+        if (doc.RootNode["analyze-genre"].TryGetBool(out bool analyzeGenre))
+        {
+            v.AnalyzeGenre = analyzeGenre;
+        }
+
+        if (doc.RootNode["analyze-genre-onnx-model"].TryGetString(out string? analyzeGenreOnnxModelFilepath))
+        {
+            if (File.Exists(analyzeGenreOnnxModelFilepath))
+            {
+                v.AnalyzeGenreOnnxModelFilepath = analyzeGenreOnnxModelFilepath;
+            }
+            else
+            {
+                Log.Warning($"File \"{analyzeGenreOnnxModelFilepath}\" doesn't exists");
+                v.AnalyzeGenreOnnxModelFilepath = null;
+            }
+        }
+
+        if (doc.RootNode["analyze-genre-onnx-model-meta"].TryGetString(out string? analyzeGenreOnnxModelMetaFilepath))
+        {
+            if (File.Exists(analyzeGenreOnnxModelMetaFilepath))
+            {
+                v.AnalyzeGenreOnnxModelMetaFilepath = analyzeGenreOnnxModelMetaFilepath;
+            }
+            else
+            {
+                Log.Warning($"File \"{analyzeGenreOnnxModelMetaFilepath}\" doesn't exists");
+                v.AnalyzeGenreOnnxModelMetaFilepath = null;
+            }
         }
 
         if (doc.RootNode["save-intermediate-tags"].TryGetBool(out bool saveIntermediateTags))

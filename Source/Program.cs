@@ -36,6 +36,7 @@ static class Program
             Console.WriteLine("  --reset-meta                          Resets all metadata before doing anything");
             Console.WriteLine("  --dry                                 Dry run - Will not write anything");
             Console.WriteLine("  --no-download                         Disables downloading of missing music files");
+            Console.WriteLine("  --no-metadata                         Disables filling the IDv3 fields and also fetching the metadata from YouTube and Musicbrainz");
             Console.WriteLine("  --no-lyrics                           Disables downloading of lyrics");
             Console.WriteLine("  --http-cache DIRECTORY                Directory to use as HTTP cache");
             Console.WriteLine("  --cache-lifetime TIMESPAN             Lifetime of a cache entry");
@@ -51,7 +52,7 @@ static class Program
             Console.WriteLine("  --export-m3u                          Exports playlists into M3U files");
             Console.WriteLine("  --export-pls                          Exports playlists into PLS files");
             Console.WriteLine();
-            Console.WriteLine("  --check-redundancy                    Checks similar artist and album names");
+            Console.WriteLine("  --check-redundancy                    Checks similar artist names");
             Console.WriteLine("  --check-duplicates                    Checks similar music by their metadata");
             Console.WriteLine("  --check-duplicated-fingerprints       Checks similar music by their audio fingerprint");
             Console.WriteLine();

@@ -335,6 +335,24 @@ partial class SoundCloudClient
         return body.Deserialize<Playlist>() ?? throw new JsonException();
     }
 
+    public async Task<LikesResponse> GetLikes(long userId, int offset = 0, int limit = 24, CancellationToken cancellationToken = default)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Get, new Uri($"/users/{userId}/track_likes?{BuildQueryParameters(
+            ("limit", limit),
+            ("offset", offset),
+            ("linked_partitioning", 1)
+        )}", UriKind.Relative));
+        request.Headers.Clear();
+        PrepareXHRRequest(request, true);
+
+        HttpResponseMessage res = await SendRequest(request, false, cancellationToken);
+        res.EnsureSuccessStatusCode();
+        HandleResponse(res);
+
+        JsonElement body = await res.Content.ReadAsJsonAsync(cancellationToken);
+        return body.Deserialize<LikesResponse>() ?? throw new JsonException();
+    }
+
     public async Task<IReadOnlyList<Track>> GetTracks(IEnumerable<long> tracks, CancellationToken cancellationToken = default)
     {
         using HttpRequestMessage request = new(HttpMethod.Get, new Uri($"/tracks?{BuildQueryParameters(
@@ -349,5 +367,17 @@ partial class SoundCloudClient
 
         JsonElement body = await res.Content.ReadAsJsonAsync(cancellationToken);
         return body.Deserialize<IReadOnlyList<Track>>() ?? throw new JsonException();
+    }
+
+    public async Task AddLike(long userId, long trackId, CancellationToken cancellationToken = default)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Put, new Uri($"/users/{userId}/track_likes/{trackId}?{BuildQueryParameters(
+        )}", UriKind.Relative));
+        request.Headers.Clear();
+        PrepareXHRRequest(request, true);
+
+        HttpResponseMessage res = await SendRequest(request, true, cancellationToken);
+        res.EnsureSuccessStatusCode();
+        HandleResponse(res);
     }
 }

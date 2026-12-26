@@ -77,7 +77,7 @@ sealed class App(AppArguments arguments)
         switch (Arguments.Action)
         {
             case AppActionMatch action:
-                await Matcher.Soundcloud2Youtube(action.FilePath, Arguments, har, soundcloudCookies, cancellationToken);
+                await Matcher.Soundcloud2Youtube(action, Arguments, har, soundcloudCookies, cancellationToken);
                 return;
             case AppActionSync action:
                 break;

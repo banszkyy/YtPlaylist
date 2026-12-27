@@ -55,7 +55,7 @@ Searches for the lyrics on [LrcLib](https://lrclib.net/), and embeds it into the
 ## Usage
 
 ```bash
-ytsync ytsync [ACTION] [OPTIONS]
+ytsync [ACTION] [OPTIONS]
 ```
 
 ### Actions

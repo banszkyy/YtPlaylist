@@ -36,17 +36,14 @@ sealed class YoutubeMetaPipelineTask : IPipelineTask<MusicFile>
 
         musicFile.OpenTags();
 
-        List<MetaGuesser.Warning>? issues = arguments.IgnoreMetaWarnings ? null : [];
+        List<string>? issues = arguments.IgnoreMetaWarnings ? null : [];
 
         await YouTube.FetchMetadata(musicFile, youtube, youtubeCache, har, issues, cancellationToken);
 
         if (issues is not null && issues.Count > 0)
         {
             Log.Warning($"YouTube issues for {musicFile.Meta}:");
-            foreach (MetaGuesser.Warning issue in issues)
-            {
-                Log.WarningNoprefix(issue.Message);
-            }
+            foreach (string issue in issues) Log.WarningNoprefix(issue);
         }
 
         if (arguments.SaveIntermediateTags && musicFile.SaveTags(arguments.DryRun))

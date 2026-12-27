@@ -25,8 +25,16 @@ static class Program
             Console.WriteLine("Usage: ytsync [ACTION] [OPTIONS]");
             Console.WriteLine();
             Console.WriteLine("Actions:");
-            Console.WriteLine("  match DIRECTION FILE                  Matches the urls in the file between platforms");
             Console.WriteLine("  sync (default)                        Synchronizes local playlists with a provider");
+            Console.WriteLine("  copy SOURCE DESTINATION               Matches the urls in the file between platforms");
+            Console.WriteLine("");
+            Console.WriteLine("    SOURCE:");
+            Console.WriteLine("      soundcloud:likes`                 Will get music from your liked SoundCloud tracks");
+            Console.WriteLine("      file:FILEPATH`                    Will read the specified file containing a list of links. Supported: soundcloud.com, youtube.com.");
+            Console.WriteLine("");
+            Console.WriteLine("    DESTINATION:");
+            Console.WriteLine("      youtube:file:FILEPATH`            Will put the matched YouTube video links into the specified file.");
+            Console.WriteLine("      youtube:PLAYLIST`                 Will put the matched YouTube videos into the specified playlist.");
             Console.WriteLine();
             Console.WriteLine("Options:");
             Console.WriteLine("  -p|--playlist URL OR ID               Adds the playlist to be synchronized (you can specify multiple)");
@@ -74,6 +82,12 @@ static class Program
             Console.WriteLine("  --spotify-cookies FILE                Path to the Spotify Netscape cookies file to use for auth (you can specify multiple)");
             Console.WriteLine("  --spotify-debug DIRECTORY             Output directory of debug info generated during Spotify syncing");
             Console.WriteLine("  --spotify-sync-ignore VALUE           Ignores the playlist from syncing it to Spotify (you can specify multiple)");
+            Console.WriteLine("");
+            Console.WriteLine("Examples:");
+            Console.WriteLine("");
+            Console.WriteLine("ytsync -p https://youtube.com/playlist?list=PLCXNT9D5QsgZZrogN4KV__ImVNQWTmRjs -o ./Music");
+            Console.WriteLine("ytsync copy soundcloud:likes youtube:PLCXNT9D5QsgZZrogN4KV__ImVNQWTmRjs");
+
 
             return 1;
         }

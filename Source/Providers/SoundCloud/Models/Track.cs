@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace YtPlaylist.SoundCloud;
 
-sealed class Track
+sealed class Track : IUploadedMedia
 {
     [JsonPropertyName("artwork_url")] public string? ArtworkUrl { get; init; }
     [JsonPropertyName("caption")] public string? Caption { get; init; }
@@ -24,7 +24,7 @@ sealed class Track
     [JsonPropertyName("license")] public string? License { get; init; }
     [JsonPropertyName("likes_count")] public long? LikesCount { get; init; }
     [JsonPropertyName("permalink")] public string? Permalink { get; init; }
-    [JsonPropertyName("permalink_url")] public string? PermalinkUrl { get; init; }
+    [JsonPropertyName("permalink_url")] public required string PermalinkUrl { get; init; }
     [JsonPropertyName("playback_count")] public long? PlaybackCount { get; init; }
     [JsonPropertyName("public")] public bool? Public { get; init; }
     [JsonPropertyName("publisher_metadata")] public PublisherMetadata? PublisherMetadata { get; init; }
@@ -51,6 +51,14 @@ sealed class Track
     [JsonPropertyName("monetization_model")] public string? MonetizationModel { get; init; }
     [JsonPropertyName("policy")] public string? Policy { get; init; }
     [JsonPropertyName("user")] public User? User { get; init; }
+
+    string? IUploadedMedia.Title => Title;
+    string? IUploadedMedia.Artist => PublisherMetadata?.Artist;
+    string IUploadedMedia.Uri => PermalinkUrl;
+    TimeSpan? IUploadedMedia.Duration => Duration.HasValue ? TimeSpan.FromMilliseconds(Duration.Value) : null;
+
+    public bool Equals(IUploadedMedia? other) => other is Track track && track.Id == Id;
+    public override int GetHashCode() => Id.GetHashCode();
 
     public override string ToString() => Title ?? $"<{Id}>";
 }

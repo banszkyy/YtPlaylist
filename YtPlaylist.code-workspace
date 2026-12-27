@@ -7,13 +7,7 @@
 			"path": "../Logger"
 		},
 		{
-			"path": "../MusicBrainz"
-		},
-		{
 			"path": "../HttpCache"
-		},
-		{
-			"path": "../YoutubeExplode"
 		}
 	],
 	"settings": {

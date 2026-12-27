@@ -119,16 +119,6 @@ static class Extensions
         }
     }
 
-    public static void Add(this List<MetaGuesser.Warning> list, string warning) => list.Add(new MetaGuesser.Warning(warning, 0));
-
-    public static void AddRange(this List<MetaGuesser.Warning> list, IEnumerable<string> warnings)
-    {
-        foreach (string warning in warnings)
-        {
-            list.Add(warning);
-        }
-    }
-
     static readonly JsonSerializerOptions _jsonSerializerOptions = new(JsonSerializerDefaults.General) { WriteIndented = false };
     static readonly JsonSerializerOptions _jsonSerializerOptionsIndented = new(JsonSerializerDefaults.General) { WriteIndented = true };
     public static string ToJSON<T>(this T value, bool indented = true) => JsonSerializer.Serialize(value, indented ? _jsonSerializerOptionsIndented : _jsonSerializerOptions);

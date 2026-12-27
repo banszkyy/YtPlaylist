@@ -69,41 +69,31 @@ sealed partial class AppArguments
 
         switch (action)
         {
-            case "match":
+            case "copy":
                 if (i >= args.Length)
                 {
-                    Log.Error($"Expected a matching operation");
+                    Log.Error($"Expected a source argument");
                     success = false;
                     break;
                 }
 
-                switch (args[i])
+                string source = args[i++];
+
+                if (i >= args.Length)
                 {
-                    case "soundcloud2youtube":
-                        i++;
-
-                        if (i >= args.Length)
-                        {
-                            Log.Error($"Expected a file path");
-                            success = false;
-                            break;
-                        }
-
-                        string filePath = args[i];
-                        i++;
-
-                        v.Action = new AppActionMatch()
-                        {
-                            Type = AppActionMatchType.Soundcloud2Youtube,
-                            FilePath = filePath,
-                        };
-                        break;
-                    default:
-                        Log.Error($"Invalid matching operation \"{args[i]}\"");
-                        success = false;
-                        break;
+                    Log.Error($"Expected a destination argument");
+                    success = false;
+                    break;
                 }
 
+                string destination = args[i++];
+
+                v.Action = new AppActionCopy()
+                {
+                    Source = source,
+                    Destination = destination,
+                    IssuesFile = null,
+                };
                 break;
             case "sync":
                 i++;

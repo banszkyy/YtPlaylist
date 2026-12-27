@@ -24,16 +24,18 @@ sealed partial class SoundCloudClient : IDisposable
     string? datadomeClientId;
     string? clientId;
     string? appVersion;
-    long trackingUserId;
+    long userId;
     string? trackingAnonymousId;
+
+    public long UserId => userId;
 
     readonly Dictionary<string, string> additionalCookies = [];
 
-    public SoundCloudClient(SoundCloudCredentials credentials, ImmutableArray<NetscapeCookieFile.Cookie> cookies, IRequestCache? cache, HarLogger? har)
+    public SoundCloudClient(SoundCloudCredentials? credentials, ImmutableArray<NetscapeCookieFile.Cookie> cookies, IRequestCache? cache, HarLogger? har)
     {
-        token = credentials.Token;
-        jspl = credentials.Jspl;
-        sessionId = credentials.SessionId;
+        token = credentials?.Token;
+        jspl = credentials?.Jspl;
+        sessionId = credentials?.SessionId;
 
         foreach (NetscapeCookieFile.Cookie cookie in cookies)
         {
@@ -54,7 +56,7 @@ sealed partial class SoundCloudClient : IDisposable
                     }
                 case "sc_tracking_user_id":
                     {
-                        trackingUserId = long.Parse(JsonElement.Parse(HttpUtility.UrlDecode(cookie.Value)).GetString()!.Split(':')[2]);
+                        userId = long.Parse(JsonElement.Parse(HttpUtility.UrlDecode(cookie.Value)).GetString()!.Split(':')[2]);
                         break;
                     }
                 case "sc_tracking_anonymous_id":
@@ -71,7 +73,7 @@ sealed partial class SoundCloudClient : IDisposable
         {
             c.BaseAddress = new Uri("https://api-v2.soundcloud.com");
             c.DefaultRequestHeaders.Clear();
-            c.DefaultRequestHeaders.Add("User-Agent", credentials.UserAgent ?? "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.3");
+            c.DefaultRequestHeaders.Add("User-Agent", credentials?.UserAgent ?? "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.3");
             //c.DefaultRequestHeaders.Add("Host", "api-v2.soundcloud.com");
             //c.DefaultRequestHeaders.Add("Origin", "https://soundcloud.com");
             //c.DefaultRequestHeaders.Add("Referer", "https://soundcloud.com/");
@@ -136,7 +138,7 @@ sealed partial class SoundCloudClient : IDisposable
         cookies["soundcloud_session_hint"] = "1";
         if (!string.IsNullOrEmpty(token)) cookies["oauth_token"] = HttpUtility.UrlEncode(token);
         if (!string.IsNullOrEmpty(datadomeClientId)) cookies["datadome"] = HttpUtility.UrlEncode(datadomeClientId);
-        if (trackingUserId != default) cookies["sc_tracking_user_id"] = HttpUtility.UrlEncode($"\"soundcloud:users:{trackingUserId}\"");
+        if (userId != default) cookies["sc_tracking_user_id"] = HttpUtility.UrlEncode($"\"soundcloud:users:{userId}\"");
         foreach (KeyValuePair<string, string> item in additionalCookies)
         {
             cookies[item.Key] = item.Value;
@@ -276,13 +278,14 @@ sealed partial class SoundCloudClient : IDisposable
             if (pageMeta.Hydrations.TryGetValue("meUser", out JsonElement _meUser))
             {
                 Me meUser = _meUser.Deserialize<Me>() ?? throw new JsonException();
-                trackingUserId = meUser.Id;
+                userId = meUser.Id;
             }
 
             if (string.IsNullOrEmpty(appVersion)) throw new SoundCloudException($"{nameof(appVersion)} is null");
             if (string.IsNullOrEmpty(clientId)) throw new SoundCloudException($"{nameof(clientId)} is null");
             if (string.IsNullOrEmpty(trackingAnonymousId)) throw new SoundCloudException($"{nameof(trackingAnonymousId)} is null");
             if (string.IsNullOrEmpty(ddjsKey)) throw new SoundCloudException($"{nameof(ddjsKey)} is null");
+            if (userId == default) throw new SoundCloudException($"{nameof(userId)} is null");
         }
 
         if (!string.IsNullOrWhiteSpace(jspl))

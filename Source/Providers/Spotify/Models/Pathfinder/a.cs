@@ -663,7 +663,7 @@ sealed class CreatePlaylistResponse : IEntity
     public override string ToString() => $"<{Uri}>";
 }
 
-sealed class Track0 : IEntity
+sealed class Track0 : IEntity, IUploadedMedia
 {
     [J("associationsV3")] public AssociationsV3? Associations { get; set; }
     [J("contentRating")] public ContentRating? ContentRating { get; set; }
@@ -681,6 +681,13 @@ sealed class Track0 : IEntity
     [J("albumOfTrack")] public AlbumOfTrack? AlbumOfTrack { get; set; }
     [J("firstArtist")] public Container<Track2>? FirstArtist { get; set; }
     [J("otherArtists")] public Container<Artist1>? OtherArtists { get; set; }
+
+    string? IUploadedMedia.Title => Name;
+    string? IUploadedMedia.Artist => FirstArtist?.Items.FirstOrDefault()?.Profile?.Name;
+    TimeSpan? IUploadedMedia.Duration => Duration is not null && Duration.TotalMilliseconds.HasValue ? TimeSpan.FromMilliseconds(Duration.TotalMilliseconds.Value) : null;
+
+    public bool Equals(IUploadedMedia? other) => other is IEntity entity && entity.Uri == Uri;
+    public override int GetHashCode() => Uri.GetHashCode();
 
     public override string ToString() => $"{Name} <{Uri}>";
 }
@@ -770,7 +777,7 @@ sealed class TopTracksItem
     public override string? ToString() => Track?.ToString();
 }
 
-sealed class Track3 : IEntity
+sealed class Track3 : IEntity, IUploadedMedia
 {
     [J("albumOfTrack")] public AlbumOfTrack? AlbumOfTrack { get; set; }
     [J("artists")] public Container<Artist0>? Artists { get; set; }
@@ -783,6 +790,13 @@ sealed class Track3 : IEntity
     [J("playcount")] public string? Playcount { get; set; }
     [J("previews")] public Previews? Previews { get; set; }
     [J("uri")] public required string Uri { get; set; }
+
+    string? IUploadedMedia.Title => Name;
+    string? IUploadedMedia.Artist => Artists?.Items.FirstOrDefault()?.Profile?.Name;
+    TimeSpan? IUploadedMedia.Duration => Duration is not null && Duration.TotalMilliseconds.HasValue ? TimeSpan.FromMilliseconds(Duration.TotalMilliseconds.Value) : null;
+
+    public bool Equals(IUploadedMedia? other) => other is IEntity entity && entity.Uri == Uri;
+    public override int GetHashCode() => Uri.GetHashCode();
 
     public override string ToString() => $"{Name} <{Uri}>";
 }

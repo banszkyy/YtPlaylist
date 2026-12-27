@@ -193,7 +193,7 @@ sealed class YouTubeCache(string path)
         long likeCount = reader.ReadInt64();
         long dislikeCount = reader.ReadInt64();
 
-        video = new Video(videoId, title, new Author(channelId, channelTitle), uploadDate, description, duration, thumbnails, keywords, new Engagement(viewCount, likeCount, dislikeCount));
+        video = new Video(videoId, title, new Author(channelId, channelTitle), uploadDate, description, duration, false, thumbnails, keywords, new Engagement(viewCount, likeCount, dislikeCount));
         return true;
     }
 }

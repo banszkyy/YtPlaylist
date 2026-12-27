@@ -52,38 +52,30 @@ Searches for the lyrics on [LrcLib](https://lrclib.net/), and embeds it into the
 - **WIP** BPM analyzis using [this awesome project](https://github.com/dlepaux/realtime-bpm-analyzer).
 - **WIP** Genre analyzis. You must first download the ONNX model. I'm using [Essentia's model](https://essentia.upf.edu/models/music-style-classification/discogs-effnet/).
 
-## Example Usage
+## Usage
 
 ```bash
-ytsync -p https://music.youtube.com/playlist?list=PLCXNT9D5QsgZZrogN4KV__ImVNQWTmRjs -o ./Music
+ytsync ytsync [ACTION] [OPTIONS]
 ```
 
-This will download the playlist into the `./Music/PLAYLIST_NAME/` directory, where `PLAYLIST_NAME` is the name of the specified playlist on YouTube.
+### Actions
 
-> [!TIP]
-> You can also just pass the playlist id instead of the full url like this:
->
-> ```bash
-> ytsync -p PLCXNT9D5QsgZZrogN4KV__ImVNQWTmRjs -o ./Music
-> ```
+- `sync` (default)                        - Synchronizes local playlists with a provider
+- `copy SOURCE DESTINATION`               - **WIP** Copies music from one serivce to another
 
-You can also use a config file instead of arguments like this:
+#### Copying
 
-```bash
-ytsync -c ./config.toml
-```
+##### SOURCE
 
-```toml
-# config.toml
-playlists = [
-    "https://music.youtube.com/playlist?list=PLCXNT9D5QsgZZrogN4KV__ImVNQWTmRjs"
-]
-output = "./Music"
-```
+- `soundcloud:likes`                      - Will get music from your liked SoundCloud tracks
+- `file:FILEPATH`                         - Will read the specified file containing a list of links. Supported: soundcloud.com, youtube.com.
 
-Check out the [schema file](https://github.com/banszkyy/YtPlaylist/blob/main/config-schema.json) for more details.
+##### DESTINATION
 
-## Arguments
+- `youtube:file:FILEPATH`                 - Will put the matched YouTube video links into the specified file.
+- `youtube:PLAYLIST`                      - Will put the matched YouTube videos into the specified playlist.
+
+### Arguments
 
 - `-p|--playlist URL OR ID`               - Adds the playlist to be synchronized (you can specify multiple)
 - `-o|--output FILE`                      - Output directory of the local music library
@@ -160,6 +152,37 @@ Check out the [schema file](https://github.com/banszkyy/YtPlaylist/blob/main/con
 > [!NOTE]
 > For the arguments where you can specify multiple, you have to write the argument name too:
 > Instead of `--playlist meowmeow1 wiwiwi` you should write `--playlist meowmeow1 --playlist wiwiwi`.
+
+### Example
+
+```bash
+ytsync -p https://youtube.com/playlist?list=PLCXNT9D5QsgZZrogN4KV__ImVNQWTmRjs -o ./Music
+```
+
+This will download the playlist into the `./Music/PLAYLIST_NAME/` directory, where `PLAYLIST_NAME` is the name of the specified playlist on YouTube.
+
+> [!TIP]
+> You can also just pass the playlist id instead of the full url like this:
+>
+> ```bash
+> ytsync -p PLCXNT9D5QsgZZrogN4KV__ImVNQWTmRjs -o ./Music
+> ```
+
+You can also use a config file instead of arguments like this:
+
+```bash
+ytsync -c ./config.toml
+```
+
+```toml
+# config.toml
+playlists = [
+    "https://youtube.com/playlist?list=PLCXNT9D5QsgZZrogN4KV__ImVNQWTmRjs"
+]
+output = "./Music"
+```
+
+Check out the [schema file](https://github.com/banszkyy/YtPlaylist/blob/main/config-schema.json) for more details.
 
 ## Runtime Dependencies
 

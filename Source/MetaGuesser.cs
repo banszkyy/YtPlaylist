@@ -15,27 +15,20 @@ static partial class MetaGuesser
         { '「', '」' },
         { '【', '】' },
     }.ToFrozenDictionary();
+    static readonly ImmutableArray<string> PartSeparators = [" - ", " | "];
+    static readonly ImmutableArray<string> NameSeparators = [" & ", ", ", " x "];
 
-    static readonly ImmutableArray<string> Dummies = ["official", "offical", "4k", "lyric", "free", "d/l", "music", "video", "audio", "visual", "royalty", "visualiser", "visualizer", "copyright", "hd", "original mix", "unreleased", "download"];
+    static readonly ImmutableArray<string> RemixSuffixes = ["remix vip", "remix"];
+    static readonly ImmutableArray<string> FeatSuffixes = ["feat. ", "feat ", "ft. "];
+    public static readonly ImmutableArray<string> Dummies = ["free", "x", "offical", "official", "4k", "lyric", "audio", "d/l", "video", "download", "visual", "royalty", "feat_", "prod_", "by", "music", "w", "mp3", "original", "mix", "_", "'", "hq", "album", "sound", "release", "song", "visualiser", "visualizer", "hd", "released", "unreleased", "background", "copyright", "animation"];
+    public static readonly ImmutableArray<string> GenreDummies = ["hardtechno", "industrial", "dubstep", "nightcore", "phonk", "techno", "metal", "trap", "hard", "cyberpunk", "dub", "rock", "ost", "soundtrack", "wave"];
+    public static readonly ImmutableArray<string> AllDummies = [.. Dummies, .. GenreDummies];
 
-    public readonly struct Warning(string message, int index)
-    {
-        public readonly string Message = message;
-        public readonly int Index = index;
-
-        public override string ToString()
-        {
-            return Message;
-        }
-    }
-
-    static void GuessFeaturing(ref ReadOnlySpan<char> title, out string? featuring, List<Warning>? warnings)
+    static void GuessFeaturing(ref ReadOnlySpan<char> title, out string? featuring, List<string>? warnings)
     {
         featuring = null;
 
-        ReadOnlySpan<string> prefixes = ["feat. ", "feat ", "ft. "];
-
-        int i = title.IndexOfAny(prefixes, StringComparison.InvariantCultureIgnoreCase);
+        int i = title.IndexOfAny(FeatSuffixes.AsSpan(), StringComparison.InvariantCultureIgnoreCase);
         if (i == -1) return;
 
         int l = i;
@@ -46,7 +39,7 @@ static partial class MetaGuesser
 
         ReadOnlySpan<char> part = title[(l + 1)..r];
 
-        foreach (string prefix in prefixes)
+        foreach (string prefix in FeatSuffixes)
         {
             if (!part.StartsWith(prefix, StringComparison.CurrentCultureIgnoreCase)) continue;
 
@@ -57,18 +50,16 @@ static partial class MetaGuesser
             return;
         }
 
-        warnings?.Add(new Warning($"Feat prefix not found", l + 1));
+        warnings?.Add($"Feat prefix not found");
         return;
     }
 
-    static void GuessRemix(ref ReadOnlySpan<char> title, out string? remixedBy, out bool isRemix, List<Warning>? warnings)
+    static void GuessRemix(ref ReadOnlySpan<char> title, out string? remixedBy, out bool isRemix, List<string>? warnings)
     {
         remixedBy = null;
         isRemix = false;
 
-        ReadOnlySpan<string> suffixes = ["remix vip", "remix"];
-
-        int i = title.IndexOfAny(suffixes, StringComparison.InvariantCultureIgnoreCase);
+        int i = title.IndexOfAny(RemixSuffixes.AsSpan(), StringComparison.InvariantCultureIgnoreCase);
         if (i == -1) return;
 
         isRemix = true;
@@ -84,7 +75,7 @@ static partial class MetaGuesser
 
                 ReadOnlySpan<char> part = title[(l + 1)..r];
 
-                foreach (string suffix in suffixes)
+                foreach (string suffix in RemixSuffixes)
                 {
                     if (!part.EndsWith(suffix, StringComparison.CurrentCultureIgnoreCase)) continue;
 
@@ -104,7 +95,7 @@ static partial class MetaGuesser
                 for (int j = 0; j < parts.Length; j++)
                 {
                     string? part = parts[j];
-                    foreach (string suffix in suffixes)
+                    foreach (string suffix in RemixSuffixes)
                     {
                         if (!part.EndsWith(suffix, StringComparison.CurrentCultureIgnoreCase)) continue;
 
@@ -118,14 +109,14 @@ static partial class MetaGuesser
             }
         }
 
-        warnings?.Add(new Warning($"Unimplemented remix format", i));
+        warnings?.Add($"Unimplemented remix format");
         return;
     }
 
     public static ImmutableArray<string> ParseArtists(string text)
     {
         string[] artistParts = [text];
-        foreach (string separator in (string[])[" & ", ", ", " x "])
+        foreach (string separator in NameSeparators)
         {
             string[] v = Split(text, separator, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             if (v.Length > artistParts.Length) artistParts = v;
@@ -141,7 +132,7 @@ static partial class MetaGuesser
         public string Title { get; } = title;
     }
 
-    public static MusicMeta Guess(TagLib.Tag tag, List<Warning>? warnings = null)
+    public static MusicMeta Guess(TagLib.Tag tag, List<string>? warnings = null)
     {
         MusicMeta submeta = Guess(tag.Title, warnings);
 
@@ -158,47 +149,37 @@ static partial class MetaGuesser
         return submeta;
     }
 
-    static string RemoveDummies(string text)
+    static bool IsDummy(string text, ImmutableArray<string> dummies)
     {
-        bool IsDummy(string text)
+        string[] words = text.Split(' ', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        foreach (var word in words)
         {
-            foreach (string item in Dummies)
+            if (!dummies.Contains(word, StringComparer.InvariantCultureIgnoreCase))
             {
-                if (text.Contains(item, StringComparison.InvariantCultureIgnoreCase))
-                {
-                    if (!text.Equals(item, StringComparison.InvariantCultureIgnoreCase))
-                    {
-                        string[] keywords = text.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                        foreach (string keyword in keywords)
-                        {
-                            if (!Dummies.Contains(keyword, StringComparer.InvariantCultureIgnoreCase))
-                            {
-                                return false;
-                            }
-                        }
-                    }
-                    return true;
-                }
+                return false;
             }
-            return false;
         }
+        return true;
+    }
 
+    static string RemoveDummies(string text, ImmutableArray<string> dummies)
+    {
         foreach (Range bracket in GetBracketMeta(text).Reverse())
         {
-            if (IsDummy(text[bracket]))
+            if (IsDummy(text[bracket], dummies))
             {
                 text = RemoveRange(text, Extend(bracket, 1, 1));
             }
         }
 
-        foreach (string separator in new string[] { " - ", " | " })
+        foreach (string separator in PartSeparators)
         {
             string[] parts = Split(text, separator);
             if (parts.Length > 1)
             {
                 for (int i = 0; i < parts.Length; i++)
                 {
-                    if (IsDummy(parts[i]))
+                    if (IsDummy(parts[i], dummies))
                     {
                         text = string.Join(separator, parts.Where((_, j) => j != i));
                     }
@@ -214,7 +195,7 @@ static partial class MetaGuesser
         return text;
     }
 
-    public static MusicMeta Guess(SoundCloud.Track track, List<Warning>? warnings = null)
+    public static MusicMeta Guess(SoundCloud.Track track, List<string>? warnings = null)
     {
         string? artist = Confusables.Replace(track.PublisherMetadata?.Artist, Confusables.Equivalents)?.Trim();
         string title = (Confusables.Replace(track.Title, Confusables.Equivalents)?.Trim()) ?? string.Empty;
@@ -234,8 +215,10 @@ static partial class MetaGuesser
         };
     }
 
-    static MusicMeta Guess(GenericVideo video, List<Warning>? warnings = null)
+    static MusicMeta Guess(GenericVideo video, List<string>? warnings = null)
     {
+        if (video.Title.Contains("Original Mix")) Debugger.Break();
+
         ReadOnlySpan<char> artist = Confusables.Replace(video.Uploader, Confusables.Equivalents).Trim();
         ReadOnlySpan<char> title = Confusables.Replace(video.Title, Confusables.Equivalents).Trim();
 
@@ -249,7 +232,7 @@ static partial class MetaGuesser
             isTopic = true;
         }
 
-        title = RemoveDummies(title.ToString());
+        title = RemoveDummies(title.ToString(), AllDummies);
         title = RemoveExtraWhitespace(title.ToString());
 
         ImmutableArray<string> artists = [artist.ToString()];
@@ -258,8 +241,7 @@ static partial class MetaGuesser
         {
             string[] titleSegments = [title.ToString()];
             string? separator = null;
-            string[] separators = [" - ", " | "];
-            foreach (string _separator in separators)
+            foreach (string _separator in PartSeparators)
             {
                 string[] v = Split(title.ToString(), _separator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                 if (v.Length > titleSegments.Length)
@@ -274,9 +256,13 @@ static partial class MetaGuesser
                 artists = ParseArtists(titleSegments[0]);
                 if (artists.Length != 1 || !artists[0].Equals(artist.ToString(), StringComparison.InvariantCultureIgnoreCase))
                 {
-                    warnings?.Add(new Warning($"Guessing artists from video title", 0));
+                    warnings?.Add($"Guessing artists from video title");
                 }
                 title = string.Join(" - ", titleSegments[1..]);
+            }
+            else
+            {
+                artists = ParseArtists(artists[0]);
             }
         }
 
@@ -298,11 +284,13 @@ static partial class MetaGuesser
         };
     }
 
-    public static MusicMeta Guess(YoutubeExplode.Search.VideoSearchResult video, List<Warning>? warnings = null) => Guess(new GenericVideo(video.Author.ChannelTitle, video.Title), warnings);
+    public static MusicMeta Guess(IUploadedMedia video, List<string>? warnings = null) => Guess(new GenericVideo(video.Artist ?? string.Empty, video.Title ?? string.Empty), warnings);
 
-    public static MusicMeta Guess(PlaylistVideo video, List<Warning>? warnings = null) => Guess(new GenericVideo(video.Author.ChannelTitle, video.Title), warnings);
+    public static MusicMeta Guess(YoutubeExplode.Search.VideoSearchResult video, List<string>? warnings = null) => Guess(new GenericVideo(video.Author.ChannelTitle, video.Title), warnings);
 
-    public static MusicMeta Guess(YoutubeExplode.Videos.Video video, List<Warning>? warnings = null)
+    public static MusicMeta Guess(PlaylistVideo video, List<string>? warnings = null) => Guess(new GenericVideo(video.Author.ChannelTitle, video.Title), warnings);
+
+    public static MusicMeta Guess(YoutubeExplode.Videos.Video video, List<string>? warnings = null)
     {
         MusicMeta res = Guess(new GenericVideo(video.Author.ChannelTitle, video.Title), warnings);
 
@@ -444,9 +432,9 @@ static partial class MetaGuesser
         return res;
     }
 
-    public static MusicMeta Guess(ReadOnlySpan<char> text, List<Warning>? warnings = null)
+    public static MusicMeta Guess(ReadOnlySpan<char> text, List<string>? warnings = null)
     {
-        text = RemoveDummies(text.ToString());
+        text = RemoveDummies(text.ToString(), AllDummies);
         text = RemoveExtraWhitespace(text.ToString());
 
         GuessRemix(ref text, out string? remixedBy, out bool isRemix, warnings);
@@ -456,7 +444,7 @@ static partial class MetaGuesser
 
         if (parts.Length < 2)
         {
-            warnings?.Add(new Warning($"It has {parts.Length} part", 0));
+            warnings?.Add($"It has {parts.Length} parts");
             return new MusicMeta([], text.ToString())
             {
                 RemixedBy = remixedBy,
@@ -478,7 +466,7 @@ static partial class MetaGuesser
             if (parts[^1].Contains("remix", StringComparison.InvariantCultureIgnoreCase))
             {
                 string part = parts[^1];
-                foreach (string suffix in (string[])["remix vip", "remix"])
+                foreach (string suffix in RemixSuffixes)
                 {
                     if (!part.EndsWith(suffix, StringComparison.CurrentCultureIgnoreCase)) continue;
 
@@ -488,7 +476,7 @@ static partial class MetaGuesser
                     parts = parts[..^1];
                     goto ok;
                 }
-                warnings?.Add(new Warning($"Remix suffix not found", 0));
+                warnings?.Add($"Remix suffix not found");
             ok:;
             }
         }
@@ -505,7 +493,7 @@ static partial class MetaGuesser
 
         if (parts.Length > 2)
         {
-            warnings?.Add(new Warning($"It has more than two parts", 0));
+            warnings?.Add($"It has more than two parts");
         }
 
         ImmutableArray<string> artists = [.. ParseArtists(parts[0]).Where(artist => !string.Equals(remixedBy, artist, StringComparison.InvariantCultureIgnoreCase))];

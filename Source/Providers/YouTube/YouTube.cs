@@ -7,7 +7,7 @@ namespace YtPlaylist;
 
 static class YouTube
 {
-    public static async Task FetchMetadata(MusicFile musicFile, YoutubeClient youtube, YouTubeCache? youtubeCache, HarLogger? har, List<MetaGuesser.Warning>? metaWarnings, CancellationToken cancellationToken = default)
+    public static async Task FetchMetadata(MusicFile musicFile, YoutubeClient youtube, YouTubeCache? youtubeCache, HarLogger? har, List<string>? metaWarnings, CancellationToken cancellationToken = default)
     {
         if (musicFile.PlaylistVideo is null) return;
 

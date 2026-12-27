@@ -26,8 +26,11 @@ enum MetaSimilarity
     ArtistsSomewhatMatches = 0x200,
     ArtistsMatches = 0x800,
 
-    AcceptableMatch = IsRemixedMatches | RemixerSomewhatMatches | TitleSomewhatMatches | ArtistsSomewhatMatches,
-    PerfectMatch = IsRemixedMatches | RemixerMatches | TitleMatches | ArtistsMatches,
+    DurationSomewhatMatches = 0x1000,
+    DurationMatches = 0x2000,
+
+    AcceptableMatch = IsRemixedMatches | RemixerSomewhatMatches | TitleSomewhatMatches | ArtistsSomewhatMatches | DurationSomewhatMatches,
+    PerfectMatch = IsRemixedMatches | RemixerMatches | TitleMatches | ArtistsMatches | DurationMatches,
 }
 
 static partial class MetaGuesser

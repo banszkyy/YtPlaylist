@@ -9,7 +9,7 @@ static class TagUtils
         byte[]? imageBytes = null;
         string? mimeType = null;
 
-        using (HttpClient client = HttpClientFactory.Create("CoverImage", har))
+        using (HttpClient client = HttpClientFactory.Create("CoverImage", logger: har))
         {
             try
             {

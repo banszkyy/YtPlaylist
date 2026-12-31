@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Mime;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -9,7 +10,7 @@ namespace YtPlaylist;
 
 sealed class LrcLib(IRequestCache cache, HarLogger? har) : IDisposable
 {
-    readonly MeowHttpClient Client = HttpClientFactory.CreateMeow("LrcLib", cache, har, c =>
+    readonly HttpClient Client = HttpClientFactory.Create("LrcLib", cache: cache, logger: har, clientConfig: c =>
     {
         c.DefaultRequestHeaders.Add("User-Agent", App.UserAgent);
         c.BaseAddress = new Uri("https://lrclib.net/");
@@ -42,23 +43,40 @@ sealed class LrcLib(IRequestCache cache, HarLogger? har) : IDisposable
             uri = uriBuilder.ToString();
         }
 
-        using HttpResponseMessage response = await Client.GetAsync(uri, cached: true, cancellationToken: cancellationToken);
+        using HttpResponseMessage response = await Client.GetAsync(uri, cancellationToken);
         Stream? stream = await response.Content.ReadAsStreamAsync(cancellationToken);
 
         if (response.StatusCode == HttpStatusCode.NotFound) return null;
 
         if ((int)response.StatusCode is not (>= 200 and <= 299))
         {
+            string? message = null;
+
+            if (response.Content.Headers.ContentType?.MediaType == MediaTypeNames.Application.Json)
+            {
+                using StreamReader reader = new(stream);
+                string text = await reader.ReadToEndAsync(cancellationToken);
+                JsonDocument doc = JsonDocument.Parse(text);
+
+                if (doc.RootElement.TryGetProperty("message", out var p)
+                    && p.ValueKind == JsonValueKind.String)
+                {
+                    message = p.GetString();
+                }
+            }
+
             throw new HttpRequestException(
-                null,
+                message,
                 null,
                 response.StatusCode
             );
         }
-
-        using StreamReader reader = new(stream);
-        string text = await reader.ReadToEndAsync(cancellationToken);
-        return JsonSerializer.Deserialize<LyricsResponse>(text);
+        else
+        {
+            using StreamReader reader = new(stream);
+            string text = await reader.ReadToEndAsync(cancellationToken);
+            return JsonSerializer.Deserialize<LyricsResponse>(text);
+        }
     }
 
     public void Dispose()

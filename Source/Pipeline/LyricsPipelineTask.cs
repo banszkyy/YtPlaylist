@@ -49,7 +49,7 @@ sealed class LyricsPipelineTask : IPipelineTask<MusicFile>
         }
         catch (HttpRequestException ex)
         {
-            Log.Error($"Failed to add lyrics to {musicFile.Meta}: {ex.StatusCode}");
+            Log.Error($"Failed to add lyrics to {musicFile.Meta}: {ex.StatusCode} {ex.Message}");
             return;
         }
         if (lyrics is null) return;
@@ -65,7 +65,7 @@ sealed class LyricsPipelineTask : IPipelineTask<MusicFile>
             if (Math.Abs(lyricsDuration.TotalMilliseconds - videoDuration.Value.TotalMilliseconds) > 1000)
             {
                 Log.Warning($"Lyrics issue with {musicFile.Meta}:");
-                Log.WarningNoprefix($"Duration mismatches: Video is {videoDuration.Value} Lyrics is {lyricsDuration}");
+                Log.WarningNoprefix($"Duration mismatches: video is {videoDuration.Value} lyrics is {lyricsDuration}");
                 isBad = true;
             }
         }

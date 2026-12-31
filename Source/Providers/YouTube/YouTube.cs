@@ -28,7 +28,7 @@ static class YouTube
         if (musicFile.Meta.Title == Path.GetFileNameWithoutExtension(musicFile.Path))
         {
             musicFile.Meta.Title = meta.Title;
-            file.Tag.Title = diff.Modify("Title", file.Tag.Title, meta.GetTitleText());
+            file.Tag.Title = diff.Modify("Title", file.Tag.Title, meta.GetShortTitleText());
         }
 
         if (musicFile.Meta.Performers.IsDefaultOrEmpty)
@@ -79,7 +79,7 @@ static class YouTube
             if (string.IsNullOrEmpty(file.Tag.MusicBrainzReleaseId))
             {
                 musicFile.Meta.Title = meta.Title;
-                file.Tag.Title = diff.Modify("Title", file.Tag.Title, meta.GetTitleText());
+                file.Tag.Title = diff.Modify("Title", file.Tag.Title, meta.GetShortTitleText());
 
                 if (!meta.Performers.Any(v => musicFile.Meta.Performers.Contains(v, StringComparer.InvariantCultureIgnoreCase))
                     || meta.Performers.Length > musicFile.Meta.Performers.Length)

@@ -19,7 +19,7 @@ namespace YtPlaylist.Spotify;
 
 sealed partial class SpotifyClient : IDisposable
 {
-    readonly MeowHttpClient client;
+    readonly HttpClient client;
     string? accessToken;
     string? refreshToken;
     DateTimeOffset tokenExpiresAt;
@@ -43,12 +43,12 @@ sealed partial class SpotifyClient : IDisposable
 
         deviceId = cookies.FirstOrDefault(v => v.Name == "sp_t").Value ?? throw new SpotifyException($"Cookie \"sp_t\" doesn't exists");
 
-        client = HttpClientFactory.CreateMeow("Spotify", cache, har, c =>
+        client = HttpClientFactory.Create("Spotify", cache: cache, logger: har, clientConfig: c =>
         {
             //c.BaseAddress = new Uri("https://api-partner.spotify.com");
             c.DefaultRequestVersion = new Version(2, 0);
             c.DefaultRequestHeaders.Clear();
-        }, c =>
+        }, handlerConfig: c =>
         {
             CookieContainer cookieContainer = new();
             foreach (NetscapeCookieFile.Cookie cookie in cookies) cookie.AddTo(cookieContainer);
@@ -77,7 +77,7 @@ sealed partial class SpotifyClient : IDisposable
 
     async Task<HttpResponseMessage> SendRequest(HttpRequestMessage request, bool cached, Dictionary<string, string>? additionalCacheKey = null, CancellationToken cancellationToken = default)
     {
-        return await client.SendAsync(request, CacheUtils.GetKey(request.RequestUri!, additionalCacheKey), cached, cancellationToken);
+        return await client.SendAsync(request.Cached(cached ? CacheMode.ReadWrite : CacheMode.Write, CacheUtils.GetKey(request.RequestUri!, additionalCacheKey)), cancellationToken);
     }
 
     async Task<JsonElement> PathfinderRequest(PathfinderRequest request, bool cached, Dictionary<string, string>? additionalCacheKey = null, CancellationToken cancellationToken = default)

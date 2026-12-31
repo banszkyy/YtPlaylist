@@ -33,7 +33,7 @@ sealed class MusicFile(string path, DescriptionMeta descriptionMeta, MusicMeta m
         if (TagsDiff.Changes.Count <= 0) return false;
 
         if (!dry) TagsFile.Save();
-        Log.None($"Metadata changed for {Meta}:");
+        Console.WriteLine($"Metadata changed for {Meta}:");
         TagsDiff.Print();
         TagsDiff.Clear();
 

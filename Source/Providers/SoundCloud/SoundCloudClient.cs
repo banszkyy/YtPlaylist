@@ -15,7 +15,7 @@ namespace YtPlaylist.SoundCloud;
 
 sealed partial class SoundCloudClient : IDisposable
 {
-    readonly MeowHttpClient client;
+    readonly HttpClient client;
 
     readonly string? token;
     readonly string? sessionId;
@@ -69,7 +69,7 @@ sealed partial class SoundCloudClient : IDisposable
             additionalCookies[cookie.Name] = cookie.Value;
         }
 
-        client = HttpClientFactory.CreateMeow("SoundCloud", cache, har, c =>
+        client = HttpClientFactory.Create("SoundCloud", cache: cache, logger: har, clientConfig: c =>
         {
             c.BaseAddress = new Uri("https://api-v2.soundcloud.com");
             c.DefaultRequestHeaders.Clear();
@@ -85,7 +85,7 @@ sealed partial class SoundCloudClient : IDisposable
         string? cacheKey = null;
         if (!request.RequestUri!.IsAbsoluteUri)
         {
-            Uri absoluteUri = new(client.Client.BaseAddress!, request.RequestUri!);
+            Uri absoluteUri = new(client.BaseAddress!, request.RequestUri!);
             StringBuilder cacheKeyBuilder = new();
 
             cacheKeyBuilder.Append(absoluteUri.LocalPath);
@@ -113,7 +113,7 @@ sealed partial class SoundCloudClient : IDisposable
             cacheKey = cacheKeyBuilder.ToString();
         }
 
-        return await client.SendAsync(request, cacheKey, cached, cancellationToken);
+        return await client.SendAsync(request.Cached(cached ? CacheMode.ReadWrite : CacheMode.Write, cacheKey), cancellationToken);
     }
 
     string GetCookies()

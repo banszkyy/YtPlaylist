@@ -145,7 +145,7 @@ sealed class App(AppArguments arguments)
 
         Task pipelineTask = pipeline.RunOnAll(sourceChannel, destinationChannel, cancellationToken);
 
-        using (YoutubeClient youtube = new(HttpClientFactory.Create("YouTube", har)))
+        using (YoutubeClient youtube = new(HttpClientFactory.Create("YouTube", logger: har)))
         {
             await FetchPlaylists(youtube, youtubeCache, playlists, cancellationToken);
 
@@ -1148,23 +1148,23 @@ sealed class App(AppArguments arguments)
 
         Log.Section($"Done");
 
-        if (Changes.Count > 0)
-        {
-            Console.WriteLine();
-        }
-
-        YtPlaylist.Changes.Print(Changes, static v =>
-        {
-            Console.Write($"[{v.Playlist.Title}] ");
-            if (v.PlaylistVideo is null)
-            {
-                Console.WriteLine(Path.GetFileNameWithoutExtension(v.Path));
-            }
-            else
-            {
-                Console.WriteLine($"{v.PlaylistVideo.Author.ChannelTitle} - {v.PlaylistVideo.Title}");
-            }
-        });
+        //if (Changes.Count > 0)
+        //{
+        //    Console.WriteLine();
+        //}
+        //
+        //YtPlaylist.Changes.Print(Changes, static v =>
+        //{
+        //    Console.Write($"[{v.Playlist.Title}] ");
+        //    if (v.PlaylistVideo is null)
+        //    {
+        //        Console.WriteLine(Path.GetFileNameWithoutExtension(v.Path));
+        //    }
+        //    else
+        //    {
+        //        Console.WriteLine($"{v.PlaylistVideo.Author.ChannelTitle} - {v.PlaylistVideo.Title}");
+        //    }
+        //});
 
         Console.WriteLine();
     }
@@ -1478,7 +1478,6 @@ sealed class App(AppArguments arguments)
             {
                 PlaylistVideo = video,
             });
-            Log.Debug($"File \"{Path.GetFileName(filename)}\" already exists, skipping download");
             goto meta;
         }
 
@@ -1504,7 +1503,7 @@ sealed class App(AppArguments arguments)
             try
             {
                 await RunRetries(
-                    (cancellationToken) => Task.Run(() => YtDlp.DownloadAudioData(filename, $"https://www.youtube.com/watch?v={video.Id}", Arguments.YtDlpAdditionalArguments), cancellationToken),
+                    (cancellationToken) => Task.Run(() => YtDlp.DownloadAudioData(filename, $"https://www.youtube.com/watch?v={video.Id}", Arguments.YtDlpAdditionalArguments, null), cancellationToken),
                     GenericHttpRetryFilter,
                     MaxRetries,
                     cancellationToken

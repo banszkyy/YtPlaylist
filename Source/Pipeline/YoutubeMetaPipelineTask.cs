@@ -16,7 +16,7 @@ sealed class YoutubeMetaPipelineTask : IPipelineTask<MusicFile>
         this.arguments = arguments;
         this.har = har;
         this.changes = changes;
-        this.youtube = new YoutubeClient(HttpClientFactory.Create("YouTube", har));
+        this.youtube = new YoutubeClient(HttpClientFactory.Create("YouTube", logger: har));
         this.youtubeCache = youtubeCache;
     }
 

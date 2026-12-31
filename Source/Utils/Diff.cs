@@ -132,6 +132,58 @@ class Diff
                 continue;
             }
 
+            if (change.Old is int oldInt && change.New is int newInt)
+            {
+                if (oldInt == default)
+                {
+                    Console.ForegroundColor = ConsoleColor.Green;
+                    Console.Write("+");
+                    Console.ResetColor();
+                    Console.Write(" ");
+                    Console.Write(key);
+                    Console.Write(" = ");
+                    PrintValue(newInt);
+                    Console.WriteLine();
+                    continue;
+                }
+                else if (newInt == default)
+                {
+                    Console.ForegroundColor = ConsoleColor.Red;
+                    Console.Write("-");
+                    Console.ResetColor();
+                    Console.Write(" ");
+                    Console.Write(key);
+                    Console.WriteLine();
+                    continue;
+                }
+            }
+
+            if (change.Old is uint oldUint && change.New is uint newUint)
+            {
+                if (oldUint == default)
+                {
+                    Console.ForegroundColor = ConsoleColor.Green;
+                    Console.Write("+");
+                    Console.ResetColor();
+                    Console.Write(" ");
+                    Console.Write(key);
+                    Console.Write(" = ");
+                    PrintValue(newUint);
+                    Console.WriteLine();
+                    continue;
+                }
+                else if (newUint == default)
+                {
+                    Console.ForegroundColor = ConsoleColor.Red;
+                    Console.Write("-");
+                    Console.ResetColor();
+                    Console.Write(" ");
+                    Console.Write(key);
+                    Console.WriteLine();
+                    continue;
+                }
+            }
+
             if (change.Old is IEnumerable oldEnumerable && change.New is IEnumerable newEnumerable
                && change.Old is not string && change.New is not string)
             {
@@ -143,7 +195,7 @@ class Diff
                     Console.Write(" ");
                     Console.Write(key);
                     Console.Write(" = ");
-                    PrintValue(change.New!);
+                    PrintValue(newEnumerable);
                     Console.WriteLine();
                     continue;
                 }

@@ -201,7 +201,7 @@ static class AudaciousUtils
                     Diff diff = new();
 
                     audaciousPlaylistItem.Artist = diff.Modify("Artist", audaciousPlaylistItem.Artist, item.Meta.GetArtistsText());
-                    audaciousPlaylistItem.Title = diff.Modify("Title", audaciousPlaylistItem.Title, item.Meta.GetTitleText());
+                    audaciousPlaylistItem.Title = diff.Modify("Title", audaciousPlaylistItem.Title, item.Meta.GetShortTitleText());
                     audaciousPlaylistItem.Album = diff.Modify("Album", audaciousPlaylistItem.Album, item.Meta.Album);
                     audaciousPlaylistItem.Year = diff.Modify("Year", audaciousPlaylistItem.Year, (int)(item.Meta.Year ?? default));
                     audaciousPlaylistItem.Copyright = diff.Modify("Copyright", audaciousPlaylistItem.Copyright, item.Meta.Copyright);
@@ -235,6 +235,6 @@ static class AudaciousUtils
         Log.MajorAction($"Writing playlist order");
         if (!arguments.DryRun) File.WriteAllText(Path.Combine(playlistsDirecotry, "order"), string.Join(' ', audaciousPlaylists.OrderBy(v => v.Title).Select((v) => v.Index)));
 
-        Changes.Print(changes);
+        //Changes.Print(changes);
     }
 }

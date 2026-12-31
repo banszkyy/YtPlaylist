@@ -32,7 +32,7 @@ static class Matcher
 
         async Task<YoutubeClient> CreateYtExplodeClient()
         {
-            return new YoutubeClient(HttpClientFactory.Create("YouTube", har));
+            return new YoutubeClient(HttpClientFactory.Create("YouTube", logger: har));
         }
 
         async Task<YouTubeService> CreateYtClient()

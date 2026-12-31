@@ -17,7 +17,8 @@ sealed class MusicMeta(ImmutableArray<string> performers, string title)
     [JsonPropertyName("genres"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public ImmutableArray<string> Genres { get; set; } = [];
 
     public string GetArtistsText() => string.Join(" & ", Performers);
-    public string GetTitleText() => $"{Title}{(Featuring is null ? null : $" (feat. {Featuring})")}{(RemixedBy is null ? null : $" ({RemixedBy} remix)")}";
+    public string GetShortTitleText() => $"{Title}{(RemixedBy is null ? null : string.IsNullOrWhiteSpace(RemixedBy) ? " (remix)" : $" ({RemixedBy} remix)")}";
+    public string GetTitleText() => $"{Title}{(Featuring is null ? null : $" (feat. {Featuring})")}{(RemixedBy is null ? null : string.IsNullOrWhiteSpace(RemixedBy) ? " (remix)" : $" ({RemixedBy} remix)")}";
 
     public override string ToString() => Performers.IsDefaultOrEmpty ? GetTitleText() : $"{GetArtistsText()} - {GetTitleText()}";
 }

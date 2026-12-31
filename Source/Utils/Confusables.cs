@@ -22,7 +22,7 @@ static class Confusables
         }
         else
         {
-            using HttpClient httpClient = HttpClientFactory.Create("Unicode", har);
+            using HttpClient httpClient = HttpClientFactory.Create("Unicode", logger: har);
             text = await httpClient.GetStringAsync("https://www.unicode.org/Public/security/latest/confusables.txt");
             File.WriteAllText(localPath, text);
         }

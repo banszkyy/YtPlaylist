@@ -13,7 +13,7 @@ sealed class MusicbrainzMetaPipelineTask : IPipelineTask<MusicFile>
 
     public MusicbrainzMetaPipelineTask(AppArguments arguments, HarLogger? har, List<Change<MusicFile>> changes)
     {
-        HttpClient httpClient = HttpClientFactory.Create("MusicBrainz", har);
+        HttpClient httpClient = HttpClientFactory.Create("MusicBrainz", logger: har);
         httpClient.DefaultRequestHeaders.Add("User-Agent", App.UserAgent);
         httpClient.BaseAddress = new Uri("https://musicbrainz.org/ws/2/");
 

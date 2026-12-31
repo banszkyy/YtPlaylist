@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using Quickenshtein;
 
@@ -35,6 +36,10 @@ enum MetaSimilarity
 
 static partial class MetaGuesser
 {
+    public static readonly ImmutableArray<string> Dummies = ["free", "x", "offical", "official", "4k", "lyric", "audio", "d/l", "video", "download", "visual", "royalty", "feat_", "prod_", "by", "music", "w", "mp3", "original", "mix", "_", "'", "hq", "album", "sound", "release", "song", "visualiser", "visualizer", "hd", "released", "unreleased", "background", "copyright", "animation", "stream", "live", "show", "animated", "full"];
+    public static readonly ImmutableArray<string> GenreDummies = ["hardtechno", "industrial", "dubstep", "nightcore", "phonk", "techno", "metal", "trap", "hard", "cyberpunk", "dub", "rock", "ost", "soundtrack", "wave", "rawtempo", "house", "melodic", "progressive", "electronic", "pop", "future"];
+    public static readonly ImmutableArray<string> AllDummies = [.. Dummies, .. GenreDummies];
+
     public static MetaSimilarity Similarity(MusicMeta a, MusicMeta b, ImmutableDictionary<int, string?> map, StringComparison comparisonType, int maxDistance = 0)
     {
         MetaSimilarity res = MetaSimilarity.None;
@@ -158,13 +163,13 @@ static partial class MetaGuesser
         return res;
     }
 
-    static Range[] GetBracketMeta(string text)
+    static Range[] GetBracketMeta(string text, IReadOnlyDictionary<char, char> brackets)
     {
         List<Range> res = [];
 
         for (int i = 0; i < text.Length; i++)
         {
-            if (BracketPairs.TryGetValue(text[i], out char closing) && i + 2 < text.Length)
+            if (brackets.TryGetValue(text[i], out char closing) && i + 2 < text.Length)
             {
                 int start = i + 1;
                 int end = text.IndexOf(closing, start);
@@ -214,4 +219,61 @@ static partial class MetaGuesser
         return text.Trim();
     }
 
+    static bool IsDummy(string text, ImmutableArray<string> dummies)
+    {
+        string[] words = text.Split(' ', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        bool propably = false;
+        foreach (var word in words)
+        {
+            if (int.TryParse(word, out int num) && num >= 2000 && num <= DateTimeOffset.UtcNow.Year) continue;
+            if (!dummies.Contains(word, StringComparer.InvariantCultureIgnoreCase))
+            {
+                if (propably) Debug.WriteLine($"Not dummy: \"{word}\" in \"{text}\"");
+                return false;
+            }
+            propably = true;
+        }
+        return true;
+    }
+
+    static string RemoveDummies(string text, ImmutableArray<string> dummies)
+    {
+        foreach (Range bracket in GetBracketMeta(text, BracketPairs).Reverse())
+        {
+            if (IsDummy(text[bracket], dummies))
+            {
+                text = RemoveRange(text, Extend(bracket, 1, 1));
+            }
+        }
+
+        //foreach (Range bracket in GetBracketMeta(text, new Dictionary<char, char>() { { '|', '|' } }).Reverse())
+        //{
+        //    if (IsDummy(text[bracket], dummies))
+        //    {
+        //        text = RemoveRange(text, Extend(bracket, bracket.End.GetOffset(text.Length) >= text.Length ? 1 : 0, 1));
+        //    }
+        //}
+
+        foreach (string separator in PartSeparators)
+        {
+            string[] parts = Split(text, separator);
+            if (parts.Length > 1)
+            {
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    if (IsDummy(parts[i], dummies))
+                    {
+                        text = string.Join(separator, parts.Where((_, j) => j != i));
+                    }
+                }
+            }
+        }
+
+        //if (IsDummy(text))
+        //{
+        //    //Debugger.Break();
+        //}
+
+        return text;
+    }
 }

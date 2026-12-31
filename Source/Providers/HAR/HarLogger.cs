@@ -232,6 +232,11 @@ sealed class HarLogger(string filename) : IDisposable
             return res;
         }
 
+        public void AddUnsafe(Entry entry)
+        {
+            entries.Add(entry);
+        }
+
         static bool IsTextual(string mime) =>
            mime.StartsWith("text/", StringComparison.OrdinalIgnoreCase) ||
            mime.Contains("json", StringComparison.OrdinalIgnoreCase) ||

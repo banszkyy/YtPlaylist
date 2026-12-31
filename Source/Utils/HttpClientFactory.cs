@@ -1,50 +1,82 @@
+using System.Net;
 using HttpCache;
 
 namespace YtPlaylist;
 
 static class HttpClientFactory
 {
-    public static HttpClient Create(string name, HarLogger? logger = null)
+    sealed class RateLimitHandler(int cooldownMs) : DelegatingHandler
     {
-        SocketsHttpHandler socketsHandler = new()
-        {
-            AutomaticDecompression = System.Net.DecompressionMethods.All,
-        };
+        DateTimeOffset lastRequestTime;
 
-        if (logger is not null)
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            HarLogger.HarPageLogger pageLogger = logger.BeginPage(name);
-            pageLogger.InnerHandler = socketsHandler;
-            return new HttpClient(pageLogger);
+            if (lastRequestTime != default)
+            {
+                double ellapsedMilliseconds = (DateTimeOffset.UtcNow - lastRequestTime).TotalMilliseconds;
+                if (ellapsedMilliseconds < cooldownMs)
+                {
+                    await Task.Delay(cooldownMs - (int)Math.Max(0, ellapsedMilliseconds), cancellationToken);
+                }
+            }
+
+            lastRequestTime = DateTimeOffset.UtcNow;
+
+            return await base.SendAsync(request, cancellationToken);
         }
-        else
+
+        protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            return new HttpClient(socketsHandler);
+            if (lastRequestTime != default)
+            {
+                double ellapsedMilliseconds = (DateTimeOffset.UtcNow - lastRequestTime).TotalMilliseconds;
+                if (ellapsedMilliseconds < cooldownMs)
+                {
+                    Thread.Sleep(cooldownMs - (int)Math.Max(0, ellapsedMilliseconds));
+                }
+            }
+
+            lastRequestTime = DateTimeOffset.UtcNow;
+
+            return base.Send(request, cancellationToken);
         }
     }
 
-    public static MeowHttpClient CreateMeow(string name, IRequestCache? cache = null, HarLogger? logger = null, Action<HttpClient>? clientConfig = null, Action<SocketsHttpHandler>? handlerConfig = null, int cooldownMs = 1500)
+    public static HttpClient Create(string name, IRequestCache? cache = null, HarLogger? logger = null, Action<HttpClient>? clientConfig = null, Action<SocketsHttpHandler>? handlerConfig = null, int cooldownMs = 0)
     {
-        SocketsHttpHandler httpClientHandler = new()
+        SocketsHttpHandler socketsHttpHandler = new()
         {
-            AutomaticDecompression = System.Net.DecompressionMethods.All,
-            AllowAutoRedirect = true,
+            AutomaticDecompression = DecompressionMethods.All,
         };
-        handlerConfig?.Invoke(httpClientHandler);
+        handlerConfig?.Invoke(socketsHttpHandler);
+        HttpMessageHandler h = socketsHttpHandler;
 
         if (logger is not null)
         {
-            HarLogger.HarPageLogger pageLogger = logger.BeginPage(name);
-            pageLogger.InnerHandler = httpClientHandler;
-            HttpClient client = new(pageLogger);
-            clientConfig?.Invoke(client);
-            return new MeowHttpClient(client, cache, cooldownMs);
+            HarLogger.HarPageLogger v = logger.BeginPage(name);
+            v.InnerHandler = h;
+            h = v;
         }
-        else
+
+        if (cooldownMs > 0)
         {
-            HttpClient client = new(httpClientHandler);
-            clientConfig?.Invoke(client);
-            return new MeowHttpClient(client, cache, cooldownMs);
+            h = new RateLimitHandler(cooldownMs)
+            {
+                InnerHandler = h
+            };
         }
+
+        if (cache is not null)
+        {
+            h = new CacheHandler(cache)
+            {
+                InnerHandler = h
+            };
+        }
+
+        var res = new HttpClient(h);
+        clientConfig?.Invoke(res);
+        return res;
     }
 }

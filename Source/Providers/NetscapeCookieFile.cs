@@ -5,26 +5,25 @@ namespace YtPlaylist;
 
 static class NetscapeCookieFile
 {
-    public readonly record struct Cookie(string Domain, bool IncludeSubdomains, string Path, bool Secure, long Expires, string Name, string Value)
+    public readonly record struct Cookie(string Domain, bool IncludeSubdomains, string Path, bool Secure, long Expires, string Name, string Value);
+
+    public static void Add(this CookieContainer container, in Cookie cookie)
     {
-        public void AddTo(CookieContainer container)
+        DateTime expires = DateTime.MinValue;
+
+        if (cookie.Expires > 0)
         {
-            DateTime expires = DateTime.MinValue;
-
-            if (Expires > 0)
-            {
-                const long MaxUnix = 253402300799;
-                DateTimeOffset dto = DateTimeOffset.FromUnixTimeSeconds(Math.Min(Expires, MaxUnix));
-                if (dto <= DateTimeOffset.UtcNow) return;
-                expires = dto.UtcDateTime;
-            }
-
-            container.Add(new System.Net.Cookie(Name, Value, Path, Domain)
-            {
-                Secure = Secure,
-                Expires = expires,
-            });
+            const long MaxUnix = 253402300799;
+            DateTimeOffset dto = DateTimeOffset.FromUnixTimeSeconds(Math.Min(cookie.Expires, MaxUnix));
+            if (dto <= DateTimeOffset.UtcNow) return;
+            expires = dto.UtcDateTime;
         }
+
+        container.Add(new System.Net.Cookie(cookie.Name, cookie.Value, cookie.Path, cookie.Domain)
+        {
+            Secure = cookie.Secure,
+            Expires = expires,
+        });
     }
 
     public static ImmutableArray<Cookie> Parse(string text)

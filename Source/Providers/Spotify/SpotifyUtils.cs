@@ -29,11 +29,20 @@ static class SpotifyUtils
             searchingMeta = MetaGuesser.Guess(musicFile.TagsFile.Tag);
         }
 
+        return await MatchTrack(searchingMeta, musicFile.Video is not null ? new YouTubeMedia(musicFile.Video) : musicFile.PlaylistVideo is not null ? new YouTubeMedia(musicFile.PlaylistVideo) : null, writer, library, client, arguments, har, cancellationToken);
+    }
+
+    public static async Task<IEntity?> MatchTrack(MusicMeta meta, IUploadedMedia? media, FileWriter? logWriter, Library? library, SpotifyClient client, AppArguments arguments, HarLogger? har, CancellationToken cancellationToken = default)
+    {
+        FileWriter? writer = logWriter;
+
+        MusicMeta searchingMeta = meta;
+
         writer?.WriteLine();
-        writer?.WriteLine($"# {musicFile.Meta}");
+        writer?.WriteLine($"# {searchingMeta}");
         writer?.WriteLine();
         writer?.WriteLine("```json");
-        writer?.WriteLine(musicFile.Meta.ToJSON());
+        writer?.WriteLine(searchingMeta.ToJSON());
         writer?.WriteLine("```");
         writer?.WriteLine();
 
@@ -59,11 +68,11 @@ static class SpotifyUtils
         List<string> trackPermalinks = [];
         List<string> albumPermalinks = [];
 
-        if (musicFile.Video is not null)
+        if (media is YouTubeMedia ytMedia && library is not null)
         {
             Regex spotifyLinkRegex = new(@"https?:\/\/(\w*\.)?spotify\.com([\w-_\/]+)");
 
-            foreach (Video? video in library.Musics.Where(v => v.Video is not null && v.Video.Author.ChannelId.Value == musicFile.Video.Author.ChannelId.Value).Select(v => v.Video))
+            foreach (Video? video in library.Musics.Where(v => v.Video is not null && v.Video.Author.ChannelId.Value == ytMedia.Author.ChannelId.Value).Select(v => v.Video))
             {
                 if (video is null) continue;
 
@@ -86,21 +95,21 @@ static class SpotifyUtils
                                 else Debugger.Break();
                                 break;
                             case "track":
-                                if (video.Id.Value == musicFile.Id)
+                                if (video.Id.Value == ytMedia.Id)
                                 {
                                     if (i + 1 < segments.Length) trackPermalinks.Add(segments[i + 1]);
                                     else Debugger.Break();
                                 }
                                 break;
                             case "playlist":
-                                if (video.Id.Value == musicFile.Id)
+                                if (video.Id.Value == ytMedia.Id)
                                 {
                                     if (i + 1 < segments.Length) playlistPermalinks.Add(segments[i + 1]);
                                     else Debugger.Break();
                                 }
                                 break;
                             case "album":
-                                if (video.Id.Value == musicFile.Id)
+                                if (video.Id.Value == ytMedia.Id)
                                 {
                                     if (i + 1 < segments.Length) albumPermalinks.Add(segments[i + 1]);
                                     else Debugger.Break();
@@ -304,8 +313,7 @@ static class SpotifyUtils
                 titleMatchIssues.Add($"No reliable title found for track");
             }
 
-            remixMatch = musicFile.Meta.RemixedBy is null;
-            //if (musicFile.Meta.RemixedBy != null) Debugger.Break();
+            remixMatch = meta.RemixedBy is null;
 
             int score = 10 + (artistMatch ? 1 : 0) + (titleMatch ? 1 : 0) + (remixMatch ? 1 : 0);
 

@@ -1,4 +1,5 @@
 using YoutubeExplode.Common;
+using YoutubeExplode.Playlists;
 using YoutubeExplode.Search;
 using YoutubeExplode.Videos;
 
@@ -16,6 +17,10 @@ public class YouTubeMedia : Video, IUploadedMedia
     }
 
     public YouTubeMedia(VideoSearchResult video) : base(video.Id, video.Title, video.Author, default, string.Empty, video.Duration, false, video.Thumbnails, [], new Engagement(0, 0, 0))
+    {
+    }
+
+    public YouTubeMedia(PlaylistVideo video) : base(video.Id, video.Title, video.Author, default, string.Empty, video.Duration, false, video.Thumbnails, [], new Engagement(0, 0, 0))
     {
     }
 

@@ -5,13 +5,13 @@ namespace YtPlaylist;
 
 sealed class YoutubeMetaPipelineTask : IPipelineTask<MusicFile>
 {
-    readonly AppArguments arguments;
+    readonly AppArgumentsSync arguments;
     readonly HarLogger? har;
     readonly List<Change<MusicFile>> changes;
     readonly YoutubeClient youtube;
     readonly YouTubeCache? youtubeCache;
 
-    public YoutubeMetaPipelineTask(AppArguments arguments, HarLogger? har, List<Change<MusicFile>> changes, YouTubeCache? youtubeCache)
+    public YoutubeMetaPipelineTask(AppArgumentsSync arguments, HarLogger? har, List<Change<MusicFile>> changes, YouTubeCache? youtubeCache)
     {
         this.arguments = arguments;
         this.har = har;

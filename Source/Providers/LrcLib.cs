@@ -12,7 +12,7 @@ sealed class LrcLib(IRequestCache cache, HarLogger? har) : IDisposable
 {
     readonly HttpClient Client = HttpClientFactory.Create("LrcLib", cache: cache, logger: har, clientConfig: c =>
     {
-        c.DefaultRequestHeaders.Add("User-Agent", App.UserAgent);
+        c.DefaultRequestHeaders.Add("User-Agent", Program.UserAgent);
         c.BaseAddress = new Uri("https://lrclib.net/");
     }, cooldownMs: 2500);
 

@@ -40,7 +40,7 @@ static partial class MetaGuesser
     public static readonly ImmutableArray<string> GenreDummies = ["hardtechno", "industrial", "dubstep", "nightcore", "phonk", "techno", "metal", "trap", "hard", "cyberpunk", "dub", "rock", "ost", "soundtrack", "wave", "rawtempo", "house", "melodic", "progressive", "electronic", "pop", "future"];
     public static readonly ImmutableArray<string> AllDummies = [.. Dummies, .. GenreDummies];
 
-    public static MetaSimilarity Similarity(MusicMeta a, MusicMeta b, ImmutableDictionary<int, string?> map, StringComparison comparisonType, int maxDistance = 0)
+    public static MetaSimilarity Similarity(MusicMeta a, MusicMeta b, StringComparison comparisonType, int maxDistance = 0)
     {
         MetaSimilarity res = MetaSimilarity.None;
 

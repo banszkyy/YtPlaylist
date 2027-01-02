@@ -248,13 +248,13 @@ static partial class MetaGuesser
         };
     }
 
-    public static MusicMeta Guess(YoutubeExplode.Search.VideoSearchResult video, List<string>? warnings = null) => Guess(new GenericMedia(video.Author.ChannelTitle, video.Title), warnings);
+    public static MusicMeta Guess(YoutubeExplode.Search.VideoSearchResult video, List<string>? warnings = null) => Guess(new GenericMedia(video.Url, video.Author.ChannelTitle, video.Title, video.Duration), warnings);
 
-    public static MusicMeta Guess(PlaylistVideo video, List<string>? warnings = null) => Guess(new GenericMedia(video.Author.ChannelTitle, video.Title), warnings);
+    public static MusicMeta Guess(PlaylistVideo video, List<string>? warnings = null) => Guess(new GenericMedia(video.Url, video.Author.ChannelTitle, video.Title, video.Duration), warnings);
 
     public static MusicMeta Guess(YoutubeExplode.Videos.Video video, List<string>? warnings = null)
     {
-        MusicMeta res = Guess(new GenericMedia(video.Author.ChannelTitle, video.Title), warnings);
+        MusicMeta res = Guess(new GenericMedia(video.Url, video.Author.ChannelTitle, video.Title, video.Duration), warnings);
 
         List<string> _warnings = [];
 

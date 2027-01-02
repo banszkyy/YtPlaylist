@@ -8,9 +8,9 @@ sealed class BPMAnalyzerPipelineTask : IPipelineTask<MusicFile>
 {
     const int SampleRate = 16000;
 
-    readonly AppArguments arguments;
+    readonly AppArgumentsSync arguments;
 
-    public BPMAnalyzerPipelineTask(AppArguments arguments)
+    public BPMAnalyzerPipelineTask(AppArgumentsSync arguments)
     {
         this.arguments = arguments;
     }

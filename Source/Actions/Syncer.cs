@@ -10,26 +10,18 @@ using System.Net;
 using HttpCache;
 using YtPlaylist.SoundCloud;
 using System.Diagnostics;
-using System.Runtime.InteropServices;
-using AngleSharp.Common;
 
-namespace YtPlaylist;
+namespace YtPlaylist.Actions;
 
-sealed class App(AppArguments arguments)
+sealed class Syncer(AppArgumentsSync arguments)
 {
-    readonly AppArguments Arguments = arguments;
-
     const int MaxRetries = 1;
     const int MaxConcurrency = 1;
-    public const string UserAgent = "github.com/banszkyy";
     readonly List<Change<MusicFile>> Changes = [];
 
-    public async Task Run(CancellationToken cancellationToken = default)
+    public async Task Sync(CancellationToken cancellationToken = default)
     {
-        TagLib.Id3v2.Tag.DefaultVersion = 3;
-        TagLib.Id3v2.Tag.ForceDefaultVersion = true;
-
-        using HarLogger? har = Arguments.Har is null ? null : new(Arguments.Har);
+        using HarLogger? har = arguments.Har is null ? null : new(arguments.Har);
         using Library library = new();
 
         List<YoutubeExplode.Playlists.Playlist> playlists = [];
@@ -37,54 +29,7 @@ sealed class App(AppArguments arguments)
         List<string> unexpectedMusicFiles = [];
         List<PlaylistVideo> online = [];
 
-        ImmutableArray<NetscapeCookieFile.Cookie> soundcloudCookies = [];
-        ImmutableArray<NetscapeCookieFile.Cookie> spotifyCookies = [];
-
-        {
-            if (!string.IsNullOrEmpty(Arguments.SoundCloudCookiesPath))
-            {
-                List<NetscapeCookieFile.Cookie> _cookies = [];
-                if (!File.Exists(Arguments.SoundCloudCookiesPath))
-                {
-                    Log.Error($"Cookies file \"{Arguments.SoundCloudCookiesPath}\" doesn't exists");
-                }
-                else
-                {
-                    _cookies.AddRange(NetscapeCookieFile.Parse(File.ReadAllText(Arguments.SoundCloudCookiesPath)));
-                }
-                soundcloudCookies = [.. _cookies];
-            }
-        }
-
-        {
-            if (!string.IsNullOrEmpty(Arguments.SpotifyCookiesPath))
-            {
-                List<NetscapeCookieFile.Cookie> _cookies = [];
-                if (!File.Exists(Arguments.SpotifyCookiesPath))
-                {
-                    Log.Error($"Cookies file \"{Arguments.SpotifyCookiesPath}\" doesn't exists");
-                }
-                else
-                {
-                    _cookies.AddRange(NetscapeCookieFile.Parse(File.ReadAllText(Arguments.SpotifyCookiesPath)));
-                }
-                spotifyCookies = [.. _cookies];
-            }
-        }
-
-        YouTubeCache? youtubeCache = new(Path.Combine(Arguments.HttpCachePath, "YouTube"));
-
-        switch (Arguments.Action)
-        {
-            case AppActionCopy action:
-                await Matcher.Copy(action, Arguments, har, soundcloudCookies, cancellationToken);
-                return;
-            case AppActionSync action:
-                break;
-            default:
-                Log.Error($"Invalid action");
-                return;
-        }
+        YouTubeCache? youtubeCache = new(Path.Combine(arguments.HttpCachePath, "YouTube"));
 
         Log.Section($"Synchronizing playlists");
 
@@ -104,16 +49,16 @@ sealed class App(AppArguments arguments)
 
         List<IPipelineTask<MusicFile>> pipelineStages = [];
 
-        if (Arguments.AnalyzeGenre)
+        if (arguments.AnalyzeGenre)
         {
             bool ok = true;
-            if (Arguments.AnalyzeGenreOnnxModelFilepath is null)
+            if (arguments.AnalyzeGenreOnnxModelFilepath is null)
             {
                 Log.Warning($"ONNX model file not provided or doesn't exists");
                 ok = false;
             }
 
-            if (Arguments.AnalyzeGenreOnnxModelFilepath is null)
+            if (arguments.AnalyzeGenreOnnxModelFilepath is null)
             {
                 Log.Warning($"ONNX model meta file not provided or doesn't exists");
                 ok = false;
@@ -121,24 +66,24 @@ sealed class App(AppArguments arguments)
 
             if (ok)
             {
-                pipelineStages.Add(new StyleAnalyzerPipelineTask(Arguments, Arguments.AnalyzeGenreOnnxModelFilepath!, Arguments.AnalyzeGenreOnnxModelMetaFilepath!));
+                pipelineStages.Add(new StyleAnalyzerPipelineTask(arguments, arguments.AnalyzeGenreOnnxModelFilepath!, arguments.AnalyzeGenreOnnxModelMetaFilepath!));
             }
         }
 
-        if (Arguments.AnalyzeBPM)
+        if (arguments.AnalyzeBPM)
         {
-            pipelineStages.Add(new BPMAnalyzerPipelineTask(Arguments));
+            pipelineStages.Add(new BPMAnalyzerPipelineTask(arguments));
         }
 
-        if (Arguments.Metadata)
+        if (arguments.Metadata)
         {
-            pipelineStages.Add(new YoutubeMetaPipelineTask(Arguments, har, Changes, youtubeCache));
-            pipelineStages.Add(new MusicbrainzMetaPipelineTask(Arguments, har, Changes));
+            pipelineStages.Add(new YoutubeMetaPipelineTask(arguments, har, Changes, youtubeCache));
+            pipelineStages.Add(new MusicbrainzMetaPipelineTask(arguments, har, Changes));
         }
 
-        if (Arguments.Lyrics)
+        if (arguments.Lyrics)
         {
-            pipelineStages.Add(new LyricsPipelineTask(Arguments, har, Changes));
+            pipelineStages.Add(new LyricsPipelineTask(arguments, har, Changes));
         }
 
         Pipeline<MusicFile> pipeline = new(pipelineStages);
@@ -160,7 +105,7 @@ sealed class App(AppArguments arguments)
                     if (cancellationToken.IsCancellationRequested) return;
                     progressBar.Step($"[{playlist.Title}]");
 
-                    string outputPath = Path.Combine(Arguments.OutputPath, playlist.Title);
+                    string outputPath = Path.Combine(arguments.OutputPath, playlist.Title);
 
                     await DownloadPlaylist(youtube, playlist, youtubeCache, online, library, outputPath, null, progressBar, cancellationToken);
                 }
@@ -190,7 +135,7 @@ sealed class App(AppArguments arguments)
                 Console.WriteLine();
             }
 
-            if (!Arguments.DryRun && await Log.AskYesNoAsync("Do you want to delete the files above?", true, cancellationToken))
+            if (!arguments.DryRun && await Log.AskYesNoAsync("Do you want to delete the files above?", true, cancellationToken))
             {
                 foreach (string file in unexpectedMusicFiles)
                 {
@@ -236,18 +181,18 @@ sealed class App(AppArguments arguments)
                     Console.WriteLine();
                 }
 
-                if (string.IsNullOrWhiteSpace(Arguments.YouTubeCredentialsPath))
+                if (string.IsNullOrWhiteSpace(arguments.YouTubeCredentialsPath))
                 {
                     Log.Warning($"Cannot interact with the YouTube API: Credentials path not specified");
                 }
-                else if (!File.Exists(Arguments.YouTubeCredentialsPath))
+                else if (!File.Exists(arguments.YouTubeCredentialsPath))
                 {
                     Log.Warning($"Cannot interact with the YouTube API: Specified credentials file doesn't exists");
                 }
                 else if (await Log.AskYesNoAsync("Do you want to remove duplicated music videos?", false, cancellationToken))
                 {
                     Log.MinorAction("Logging in");
-                    YouTubeService yt = await YoutubeServiceFactory.CreateAsync(Arguments.YouTubeCredentialsPath, Path.Combine(Arguments.HttpCachePath, "token_cache"), cancellationToken);
+                    YouTubeService yt = await YoutubeServiceFactory.CreateAsync(arguments.YouTubeCredentialsPath, Path.Combine(arguments.HttpCachePath, "token_cache"), cancellationToken);
 
                     foreach (List<PlaylistVideo> items in duplicates.Values)
                     {
@@ -335,7 +280,7 @@ sealed class App(AppArguments arguments)
 
                                 foreach (MusicFile file in libraryPlaylist.Musics.Where(v => v.Id == video.Id))
                                 {
-                                    if (!Arguments.DryRun) MusicFile.Delete(file);
+                                    if (!arguments.DryRun) MusicFile.Delete(file);
                                     Changes.Add(new(file, ChangeType.Delete));
                                 }
                                 libraryPlaylist.Musics.RemoveAll(v => v.Id == video.Id);
@@ -375,7 +320,7 @@ sealed class App(AppArguments arguments)
                 {
                     foreach (MusicFile file in deleteFiles.WithProgress(progressBar, v => v.ToString()))
                     {
-                        if (!Arguments.DryRun) MusicFile.Delete(file);
+                        if (!arguments.DryRun) MusicFile.Delete(file);
                         Changes.Add(new(file, ChangeType.Delete));
 
                         file.Playlist.Musics.Remove(file);
@@ -409,16 +354,16 @@ sealed class App(AppArguments arguments)
 
         await Task.WhenAll(writeTask, pipelineTask, progressTask);
 
-        if (Arguments.FixFile is not null)
+        if (arguments.FixFile is not null)
         {
             Log.Section($"Fixing");
 
             List<(string PlaylistName, string MusicName)> musicFix = [];
 
-            if (File.Exists(Arguments.FixFile))
+            if (File.Exists(arguments.FixFile))
             {
                 Log.MinorAction($"Parsing fixfile");
-                string text = await File.ReadAllTextAsync(Arguments.FixFile, cancellationToken);
+                string text = await File.ReadAllTextAsync(arguments.FixFile, cancellationToken);
                 string[] lines = text.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
                 for (int i = 0; i < lines.Length; i++)
                 {
@@ -436,7 +381,7 @@ sealed class App(AppArguments arguments)
             }
             else
             {
-                Log.Error($"File {Arguments.FixFile} doesn't exists");
+                Log.Error($"File {arguments.FixFile} doesn't exists");
             }
 
             if (musicFix.Count > 0)
@@ -535,18 +480,18 @@ sealed class App(AppArguments arguments)
 
                 if (_musicFix.Count == 0)
                 { }
-                else if (string.IsNullOrWhiteSpace(Arguments.YouTubeCredentialsPath))
+                else if (string.IsNullOrWhiteSpace(arguments.YouTubeCredentialsPath))
                 {
                     Log.Warning($"Cannot interact with the YouTube API: Credentials path not specified");
                 }
-                else if (!File.Exists(Arguments.YouTubeCredentialsPath))
+                else if (!File.Exists(arguments.YouTubeCredentialsPath))
                 {
                     Log.Warning($"Cannot interact with the YouTube API: Specified credentials file doesn't exists");
                 }
                 else
                 {
                     Log.MinorAction("Logging in");
-                    YouTubeService yt = await YoutubeServiceFactory.CreateAsync(Arguments.YouTubeCredentialsPath, Path.Combine(Arguments.HttpCachePath, "token_cache"), cancellationToken);
+                    YouTubeService yt = await YoutubeServiceFactory.CreateAsync(arguments.YouTubeCredentialsPath, Path.Combine(arguments.HttpCachePath, "token_cache"), cancellationToken);
 
                     foreach ((Playlist Playlist, MusicFile File) item in _musicFix)
                     {
@@ -611,7 +556,7 @@ sealed class App(AppArguments arguments)
                     if (cancellationToken.IsCancellationRequested) return;
                     string musicPath = Path.ChangeExtension(filename, ".mp3");
                     if (File.Exists(musicPath)) continue;
-                    if (Arguments.DryRun)
+                    if (arguments.DryRun)
                     {
                         Log.MinorAction($"Would delete {filename}");
                     }
@@ -624,7 +569,7 @@ sealed class App(AppArguments arguments)
             }
         }
 
-        if (Arguments.CheckRedundancy)
+        if (arguments.CheckRedundancy)
         {
             Log.Section("Checking redundancy");
 
@@ -739,14 +684,14 @@ sealed class App(AppArguments arguments)
         {
             List<Duplication> duplicates = [];
 
-            if (Arguments.CheckDuplicates)
+            if (arguments.CheckDuplicates)
             {
                 Log.Section($"Checking duplicates");
 
                 duplicates.AddRange(MetaBasedDeduplication.Detect([.. library.Musics], cancellationToken));
             }
 
-            if (Arguments.CheckDuplicatedFingerprints)
+            if (arguments.CheckDuplicatedFingerprints)
             {
                 Log.Section($"Checking duplicated fingerprints");
 
@@ -756,14 +701,14 @@ sealed class App(AppArguments arguments)
             await HandleDuplications(duplicates, online, cancellationToken);
         }
 
-        if (Arguments.RegenerateAudicousPlaylists)
+        if (arguments.RegenerateAudicousPlaylists)
         {
             Log.Section($"Regenerating Audacious playlist files");
 
-            await Audacious.AudaciousUtils.RegeneratePlaylists(library, Arguments, cancellationToken);
+            await Audacious.AudaciousUtils.RegeneratePlaylists(library, arguments, cancellationToken);
         }
 
-        if (Arguments.ExportM3U)
+        if (arguments.ExportM3U)
         {
             Log.Section($"Exporting M3U playlists");
             foreach (Playlist playlist in library.Playlists)
@@ -772,7 +717,7 @@ sealed class App(AppArguments arguments)
             }
         }
 
-        if (Arguments.ExportPLS)
+        if (arguments.ExportPLS)
         {
             Log.Section($"Exporting PLS playlists");
             foreach (Playlist playlist in library.Playlists)
@@ -781,11 +726,11 @@ sealed class App(AppArguments arguments)
             }
         }
 
-        if (Arguments.SyncSoundCloudPlaylists)
+        if (arguments.SyncSoundCloudPlaylists)
         {
             Log.Section($"Synchronizing SoundCloud playlists");
 
-            if (Arguments.SoundCloudCredentials is null)
+            if (arguments.SoundCloudCredentials is null)
             {
                 Log.Warning($"SoundCloud credentials isn't specified");
             }
@@ -795,9 +740,9 @@ sealed class App(AppArguments arguments)
 
                 try
                 {
-                    using SoundCloudClient soundCloudClient = new(Arguments.SoundCloudCredentials, soundcloudCookies, string.IsNullOrEmpty(Arguments.HttpCachePath) ? NullCache.Default : new FileRequestCache(Path.Combine(Arguments.HttpCachePath, "SoundCloud"))
+                    using SoundCloudClient soundCloudClient = new(arguments.SoundCloudCredentials, arguments.SoundCloudCookies, string.IsNullOrEmpty(arguments.HttpCachePath) ? NullCache.Default : new FileRequestCache(Path.Combine(arguments.HttpCachePath, "SoundCloud"))
                     {
-                        Timeout = Arguments.HttpCacheLifetime.Value,
+                        Timeout = arguments.HttpCacheLifetime.Value,
                     }, har);
 
                     Log.MinorAction($"Initializing SoundCloud client");
@@ -818,8 +763,8 @@ sealed class App(AppArguments arguments)
                     {
                         foreach (Playlist playlistContent in library.Playlists)
                         {
-                            if (Arguments.SoundCloudIgnore.Contains(playlistContent.YouTubePlaylist.Id)
-                                || Arguments.SoundCloudIgnore.Contains(playlistContent.Title, StringComparer.InvariantCultureIgnoreCase))
+                            if (arguments.SoundCloudIgnore.Contains(playlistContent.YouTubePlaylist.Id)
+                                || arguments.SoundCloudIgnore.Contains(playlistContent.Title, StringComparer.InvariantCultureIgnoreCase))
                             {
                                 progress.Step(playlistContent.Musics.Count);
                                 continue;
@@ -832,7 +777,7 @@ sealed class App(AppArguments arguments)
                             {
                                 progress.Step();
 
-                                Track? track = await SoundCloudUtils.MatchTrack(musicFile, library, soundCloudClient, Arguments, cancellationToken);
+                                Track? track = await SoundCloudUtils.MatchTrack(musicFile, library, soundCloudClient, arguments, cancellationToken);
 
                                 if (track is not null)
                                 {
@@ -842,7 +787,7 @@ sealed class App(AppArguments arguments)
 
                                     if (tracks.Any(v => v.Id == track.Id))
                                     {
-                                        if (!Arguments.IgnoreSoundCloudMatchWarnings) Log.Warning($"Skipping adding track {track.Title} multiple times");
+                                        if (!arguments.IgnoreSoundCloudMatchWarnings) Log.Warning($"Skipping adding track {track.Title} multiple times");
                                         continue;
                                     }
                                     tracks.Add(track);
@@ -867,7 +812,7 @@ sealed class App(AppArguments arguments)
                                 else
                                 {
                                     Log.MinorAction($"Creating playlist {playlistContent.Title}");
-                                    if (!Arguments.DryRun)
+                                    if (!arguments.DryRun)
                                     {
                                         await soundCloudClient.CreatePlaylist(new()
                                         {
@@ -900,7 +845,7 @@ sealed class App(AppArguments arguments)
                                 else
                                 {
                                     Log.MinorAction($"Updating playlist {playlistContent.Title}");
-                                    if (!Arguments.DryRun)
+                                    if (!arguments.DryRun)
                                     {
                                         await soundCloudClient.UpdatePlaylist(existingScPlaylist.Id, new()
                                         {
@@ -967,11 +912,11 @@ sealed class App(AppArguments arguments)
             }
         }
 
-        if (Arguments.SyncSpotifyPlaylists)
+        if (arguments.SyncSpotifyPlaylists)
         {
             Log.Section($"Synchronizing Spotify playlists");
 
-            if (Arguments.SpotifyCredentials is null)
+            if (arguments.SpotifyCredentials is null)
             {
                 Log.Warning($"Spotify credentials isn't specified");
             }
@@ -979,9 +924,9 @@ sealed class App(AppArguments arguments)
             {
                 try
                 {
-                    using Spotify.SpotifyClient client = new(Arguments.SpotifyCredentials, spotifyCookies, Arguments, string.IsNullOrEmpty(Arguments.HttpCachePath) ? NullCache.Default : new FileRequestCache(Path.Combine(Arguments.HttpCachePath, "Spotify"))
+                    using Spotify.SpotifyClient client = new(arguments.SpotifyCredentials, arguments.SpotifyCookies, arguments, string.IsNullOrEmpty(arguments.HttpCachePath) ? NullCache.Default : new FileRequestCache(Path.Combine(arguments.HttpCachePath, "Spotify"))
                     {
-                        Timeout = Arguments.HttpCacheLifetime.Value,
+                        Timeout = arguments.HttpCacheLifetime.Value,
                     }, har);
 
                     Log.MinorAction($"Initializing Spotify client");
@@ -1002,8 +947,8 @@ sealed class App(AppArguments arguments)
 
                     foreach (Playlist playlistContent in library.Playlists)
                     {
-                        if (Arguments.SpotifyIgnore.Contains(playlistContent.YouTubePlaylist.Id)
-                            || Arguments.SpotifyIgnore.Contains(playlistContent.Title, StringComparer.InvariantCultureIgnoreCase))
+                        if (arguments.SpotifyIgnore.Contains(playlistContent.YouTubePlaylist.Id)
+                            || arguments.SpotifyIgnore.Contains(playlistContent.Title, StringComparer.InvariantCultureIgnoreCase))
                         {
                             continue;
                         }
@@ -1015,7 +960,7 @@ sealed class App(AppArguments arguments)
                             progress.Report($"Generating playlist {playlistContent.Title}");
                             foreach (MusicFile musicFile in playlistContent.Musics.WithProgress(progress))
                             {
-                                Spotify.IEntity? track = await SpotifyUtils.MatchTrack(musicFile, library, client, Arguments, har, cancellationToken);
+                                Spotify.IEntity? track = await SpotifyUtils.MatchTrack(musicFile, library, client, arguments, har, cancellationToken);
 
                                 if (track is null) continue;
 
@@ -1025,7 +970,7 @@ sealed class App(AppArguments arguments)
 
                                 if (tracks.Any(v => v.Uri == track.Uri))
                                 {
-                                    if (!Arguments.IgnoreSpotifyMatchWarnings) Log.Warning($"Skipping adding track {track} multiple times");
+                                    if (!arguments.IgnoreSpotifyMatchWarnings) Log.Warning($"Skipping adding track {track} multiple times");
                                     continue;
                                 }
                                 tracks.Add(track);
@@ -1048,7 +993,7 @@ sealed class App(AppArguments arguments)
                             else
                             {
                                 Log.MinorAction($"Creating playlist {playlistContent.Title}");
-                                if (!Arguments.DryRun)
+                                if (!arguments.DryRun)
                                 {
                                     Spotify.CreatePlaylistResponse r = await client.CreatePlaylist(playlistContent.Title, cancellationToken);
                                     await client.PublishPlaylist(profile.Username, r.Uri, cancellationToken);
@@ -1085,7 +1030,7 @@ sealed class App(AppArguments arguments)
                         if (_added.Count > 0 || _removed.Count > 0)
                         {
                             Log.MinorAction($"Updating playlist {playlistContent.Title}");
-                            if (!Arguments.DryRun)
+                            if (!arguments.DryRun)
                             {
                                 if (_added.Count > 0) await client.AddToPlaylist(existingSpotifyPlaylistUri, _added.Select(v => v.Track.Uri), cancellationToken);
                                 if (_removed.Count > 0) await client.RemoveFromPlaylist(existingSpotifyPlaylistUri, _removed.Select(v => v.Track.Uid ?? throw new NullReferenceException()), cancellationToken);
@@ -1140,7 +1085,7 @@ sealed class App(AppArguments arguments)
 
         foreach (MusicFile musicFile in library.Musics)
         {
-            if (musicFile.SaveTags(Arguments.DryRun))
+            if (musicFile.SaveTags(arguments.DryRun))
             {
                 Changes.Add(new(musicFile, ChangeType.Modify));
             }
@@ -1175,9 +1120,9 @@ sealed class App(AppArguments arguments)
 
         using (ProgressBar progressBar = new() { MaxWidth = 70 })
         {
-            foreach (string playlistId in Arguments.PlaylistIds.Distinct().ToArray().WithProgress(progressBar, v => v))
+            foreach (string playlistId in arguments.PlaylistIds.Distinct().ToArray().WithProgress(progressBar, v => v))
             {
-                if (!Arguments.UseCache || youtubeCache is null || !youtubeCache.LoadPlaylist(playlistId, out YoutubeExplode.Playlists.Playlist? playlist))
+                if (!arguments.UseCache || youtubeCache is null || !youtubeCache.LoadPlaylist(playlistId, out YoutubeExplode.Playlists.Playlist? playlist))
                 {
                     try
                     {
@@ -1207,7 +1152,7 @@ sealed class App(AppArguments arguments)
         {
             foreach (YoutubeExplode.Playlists.Playlist playlist in playlists.WithProgress(progressBar, v => v.Title))
             {
-                string outputPath = Path.Combine(Arguments.OutputPath, playlist.Title);
+                string outputPath = Path.Combine(arguments.OutputPath, playlist.Title);
 
                 Playlist libraryPlaylist = new(playlist.Title, outputPath, playlist);
                 library.Playlists.Add(libraryPlaylist);
@@ -1231,7 +1176,7 @@ sealed class App(AppArguments arguments)
                                 TagsDiff = new Diff(),
                             };
 
-                            if (Arguments.RecreateMetadata)
+                            if (arguments.RecreateMetadata)
                             {
                                 musicFile.TagsFile.Tag.Album = musicFile.TagsDiff.Modify("Album", musicFile.TagsFile.Tag.Album, default);
                                 musicFile.TagsFile.Tag.AlbumArtists = musicFile.TagsDiff.Modify("AlbumArtists", musicFile.TagsFile.Tag.AlbumArtists, []);
@@ -1261,7 +1206,7 @@ sealed class App(AppArguments arguments)
                                 musicFile.TagsFile.Tag.TrackCount = musicFile.TagsDiff.Modify("TrackCount", musicFile.TagsFile.Tag.TrackCount, default);
                                 musicFile.TagsFile.Tag.Year = musicFile.TagsDiff.Modify("Year", musicFile.TagsFile.Tag.Year, default);
 
-                                if (Arguments.SaveIntermediateTags && musicFile.SaveTags(Arguments.DryRun))
+                                if (arguments.SaveIntermediateTags && musicFile.SaveTags(arguments.DryRun))
                                 {
                                     Changes.Add(new(musicFile, ChangeType.Modify));
                                 }
@@ -1299,13 +1244,13 @@ sealed class App(AppArguments arguments)
             }
         }
 
-        if (string.IsNullOrWhiteSpace(Arguments.YouTubeCredentialsPath))
+        if (string.IsNullOrWhiteSpace(arguments.YouTubeCredentialsPath))
         {
             Log.Warning($"Cannot interact with the YouTube API: Credentials path not specified");
             return;
         }
 
-        if (!File.Exists(Arguments.YouTubeCredentialsPath))
+        if (!File.Exists(arguments.YouTubeCredentialsPath))
         {
             Log.Warning($"Cannot interact with the YouTube API: Specified credentials file doesn't exists");
             return;
@@ -1314,7 +1259,7 @@ sealed class App(AppArguments arguments)
         if (!await Log.AskYesNoAsync("Do you want to remove duplicated music videos?", false, cancellationToken)) return;
 
         Log.MinorAction("Logging in");
-        using YouTubeService yt = await YoutubeServiceFactory.CreateAsync(Arguments.YouTubeCredentialsPath, Path.Combine(Arguments.HttpCachePath, "token_cache"), cancellationToken);
+        using YouTubeService yt = await YoutubeServiceFactory.CreateAsync(arguments.YouTubeCredentialsPath, Path.Combine(arguments.HttpCachePath, "token_cache"), cancellationToken);
 
         foreach (Duplication _items in duplicates)
         {
@@ -1372,7 +1317,7 @@ sealed class App(AppArguments arguments)
                         continue;
                     }
 
-                    if (!Arguments.DryRun) MusicFile.Delete(v);
+                    if (!arguments.DryRun) MusicFile.Delete(v);
                     Changes.Add(new(v, ChangeType.Delete));
                     v.Playlist.Musics.Remove(v);
                     online.Remove(v.PlaylistVideo);
@@ -1393,7 +1338,7 @@ sealed class App(AppArguments arguments)
 
         Span<Task> tasks = new Task[1 + MaxConcurrency];
 
-        if (Arguments.UseCache && youTubeCache is not null && youTubeCache.LoadPlaylistItems(playlist.YouTubePlaylist.Id.Value, out ImmutableArray<PlaylistVideo> items))
+        if (arguments.UseCache && youTubeCache is not null && youTubeCache.LoadPlaylistItems(playlist.YouTubePlaylist.Id.Value, out ImmutableArray<PlaylistVideo> items))
         {
             tasks[0] = Task.Run(async () =>
             {
@@ -1481,9 +1426,9 @@ sealed class App(AppArguments arguments)
             goto meta;
         }
 
-        if (!Arguments.Download) goto meta;
+        if (!arguments.Download) goto meta;
 
-        if (Arguments.DryRun)
+        if (arguments.DryRun)
         {
             Log.MinorAction($"Would download {Ansi.Bold(video.Author.ChannelTitle)} - {Ansi.Bold(video.Title)}");
             return;
@@ -1503,7 +1448,7 @@ sealed class App(AppArguments arguments)
             try
             {
                 await RunRetries(
-                    (cancellationToken) => Task.Run(() => YtDlp.DownloadAudioData(filename, $"https://www.youtube.com/watch?v={video.Id}", Arguments.YtDlpAdditionalArguments, null), cancellationToken),
+                    (cancellationToken) => Task.Run(() => YtDlp.DownloadAudioData(filename, $"https://www.youtube.com/watch?v={video.Id}", arguments.YtDlpAdditionalArguments, null), cancellationToken),
                     GenericHttpRetryFilter,
                     MaxRetries,
                     cancellationToken
@@ -1547,7 +1492,7 @@ sealed class App(AppArguments arguments)
 
         musicFile.TagsFile.Tag.Description = musicFile.TagsDiff.Modify("Description", musicFile.TagsFile.Tag.Description, musicFile.DescriptionMeta.ToString());
 
-        if (Arguments.SaveIntermediateTags && musicFile.SaveTags(Arguments.DryRun))
+        if (arguments.SaveIntermediateTags && musicFile.SaveTags(arguments.DryRun))
         {
             Changes.Add(new(musicFile, ChangeType.Modify));
         }

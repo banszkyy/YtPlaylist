@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Diagnostics.CodeAnalysis;
+using System.Net.Mime;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Hqub.MusicBrainz;
 using Hqub.MusicBrainz.Entities;
 
@@ -126,5 +128,18 @@ static class Extensions
     internal static async Task<JsonElement> ReadAsJsonAsync(this HttpContent httpContent, CancellationToken cancellationToken = default)
     {
         return JsonElement.Parse(await httpContent.ReadAsStringAsync(cancellationToken));
+    }
+
+    public static bool TryMatch(this Regex regex, string input, out Match match)
+    {
+        match = regex.Match(input);
+        return match.Success;
+    }
+
+    public static async Task EnsureSuccessStatusCodeWithMessage(this HttpResponseMessage response, CancellationToken cancellationToken = default)
+    {
+        if (response.IsSuccessStatusCode) return;
+        string body = await response.Content.ReadAsStringAsync(cancellationToken);
+        throw new HttpRequestException($"HTTP {(int)response.StatusCode} {body[..Math.Min(body.Length, 200)]}{(body.Length > 200 ? "..." : null)}".TrimEnd());
     }
 }

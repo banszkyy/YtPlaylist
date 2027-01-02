@@ -25,11 +25,13 @@ sealed partial class SoundCloudClient : IDisposable
     string? clientId;
     string? appVersion;
     long userId;
+    Me? me;
     string? trackingAnonymousId;
 
     public long UserId => userId;
+    public Me? Me => me;
 
-    readonly Dictionary<string, string> additionalCookies = [];
+    readonly Dictionary<string, string> cookies = [];
 
     public SoundCloudClient(SoundCloudCredentials? credentials, ImmutableArray<NetscapeCookieFile.Cookie> cookies, IRequestCache? cache, HarLogger? har)
     {
@@ -66,7 +68,7 @@ sealed partial class SoundCloudClient : IDisposable
                     }
             }
 
-            additionalCookies[cookie.Name] = cookie.Value;
+            this.cookies[cookie.Name] = cookie.Value;
         }
 
         client = HttpClientFactory.Create("SoundCloud", cache: cache, logger: har, clientConfig: c =>
@@ -77,7 +79,7 @@ sealed partial class SoundCloudClient : IDisposable
             //c.DefaultRequestHeaders.Add("Host", "api-v2.soundcloud.com");
             //c.DefaultRequestHeaders.Add("Origin", "https://soundcloud.com");
             //c.DefaultRequestHeaders.Add("Referer", "https://soundcloud.com/");
-        });
+        }, cooldownMs: 1500);
     }
 
     async Task<HttpResponseMessage> SendRequest(HttpRequestMessage request, bool cached, CancellationToken cancellationToken = default)
@@ -139,7 +141,7 @@ sealed partial class SoundCloudClient : IDisposable
         if (!string.IsNullOrEmpty(token)) cookies["oauth_token"] = HttpUtility.UrlEncode(token);
         if (!string.IsNullOrEmpty(datadomeClientId)) cookies["datadome"] = HttpUtility.UrlEncode(datadomeClientId);
         if (userId != default) cookies["sc_tracking_user_id"] = HttpUtility.UrlEncode($"\"soundcloud:users:{userId}\"");
-        foreach (KeyValuePair<string, string> item in additionalCookies)
+        foreach (KeyValuePair<string, string> item in this.cookies)
         {
             cookies[item.Key] = item.Value;
         }
@@ -154,18 +156,18 @@ sealed partial class SoundCloudClient : IDisposable
                 string[] v = item.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                 string key = v[0].Split('=')[0];
                 string value = v[0].Split('=')[1];
-                additionalCookies[key] = value;
+                cookies[key] = value;
             }
         }
 
-        if (response.Headers.TryGetValues("x-set-cookie", out setCookies))
+        if (response.Headers.TryGetValues("x-sf-cc-x-set-cookie", out setCookies) || response.Headers.TryGetValues("x-set-cookie", out setCookies))
         {
             foreach (string item in setCookies)
             {
                 string[] v = item.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                 string key = v[0].Split('=')[0];
                 string value = v[0].Split('=')[1];
-                additionalCookies[key] = value;
+                cookies[key] = value;
             }
         }
     }
@@ -277,8 +279,8 @@ sealed partial class SoundCloudClient : IDisposable
             }
             if (pageMeta.Hydrations.TryGetValue("meUser", out JsonElement _meUser))
             {
-                Me meUser = _meUser.Deserialize<Me>() ?? throw new JsonException();
-                userId = meUser.Id;
+                me = _meUser.Deserialize<Me>() ?? throw new JsonException();
+                userId = me.Id;
             }
 
             if (string.IsNullOrEmpty(appVersion)) throw new SoundCloudException($"{nameof(appVersion)} is null");
@@ -327,26 +329,14 @@ sealed partial class SoundCloudClient : IDisposable
         }
     }
 
-    string BuildQueryParameters(params IEnumerable<(string Key, object Value)> parameters)
+    string FinishQueryParameters(QueryBuilder? parameters = null)
     {
-        StringBuilder res = new();
-
-        if (!string.IsNullOrWhiteSpace(clientId)) parameters = parameters.Prepend(("client_id", clientId));
-        if (!string.IsNullOrWhiteSpace(appVersion)) parameters = parameters.Append(("app_version", appVersion));
-        if (!string.IsNullOrWhiteSpace(trackingAnonymousId)) parameters = parameters.Append(("user_id", trackingAnonymousId));
-        parameters = parameters.Append(("app_locale", "en"));
-
-        bool separator = false;
-        foreach ((string key, object value) in parameters)
-        {
-            if (separator) res.Append('&');
-            res.Append(HttpUtility.UrlEncode(key));
-            res.Append('=');
-            res.Append(HttpUtility.UrlEncode(value.ToString()));
-            separator = true;
-        }
-
-        return res.ToString();
+        return (parameters ?? new())
+            .AddIf("client_id", clientId, !string.IsNullOrWhiteSpace(clientId))
+            .AddIf("app_version", appVersion, !string.IsNullOrWhiteSpace(appVersion))
+            .AddIf("user_id", trackingAnonymousId, !string.IsNullOrWhiteSpace(trackingAnonymousId))
+            .Add("app_locale", "en")
+            .ToString();
     }
 
     void PrepareXHRRequest(HttpRequestMessage request, bool authorize)

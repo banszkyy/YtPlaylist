@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace YtPlaylist;
@@ -54,6 +55,27 @@ static class Confusables
         }
 
         return _confusables = [.. res];
+    }
+    public static MusicMeta Replace(MusicMeta meta, ImmutableDictionary<int, string?> map) => new(Replace(meta.Performers, map), Replace(meta.Title, map))
+    {
+        Album = Replace(meta.Album, map),
+        AlbumArtists = Replace(meta.AlbumArtists, map),
+        Copyright = Replace(meta.Copyright, map),
+        Featuring = Replace(meta.Featuring, map),
+        Genres = meta.Genres,
+        IsRemix = meta.IsRemix,
+        RemixedBy = Replace(meta.RemixedBy, map),
+        Year = meta.Year,
+    };
+    public static ImmutableArray<string> Replace(ImmutableArray<string> values, ImmutableDictionary<int, string?> map)
+    {
+        if (values.IsDefaultOrEmpty) return values;
+        string[] res = new string[values.Length];
+        for (int i = 0; i < values.Length; i++)
+        {
+            res[i] = Replace(values[i], map);
+        }
+        return ImmutableCollectionsMarshal.AsImmutableArray(res);
     }
 
     [return: NotNullIfNotNull(nameof(value))]

@@ -55,7 +55,7 @@ Searches for the lyrics on [LrcLib](https://lrclib.net/), and embeds it into the
 ## Usage
 
 ```bash
-ytsync [ACTION] [OPTIONS]
+ytsync [ACTION] [OPTIONS] [ARGUMENTS]
 ```
 
 ### Actions
@@ -75,17 +75,10 @@ ytsync [ACTION] [OPTIONS]
 - `youtube:file:FILEPATH`                 - Will put the matched YouTube video links into the specified file.
 - `youtube:PLAYLIST`                      - Will put the matched YouTube videos into the specified playlist.
 
-### Arguments
+### Options
 
-- `-p|--playlist URL OR ID`               - Adds the playlist to be synchronized (you can specify multiple)
-- `-o|--output FILE`                      - Output directory of the local music library
 - `-c|--config FILE`                      - Path of the configuration file
-- `--use-cache`                           - Forces to use the cache instead of using the latest YouTube playlist state
-- `--reset-meta`                          - Resets all metadata before doing anything
 - `--dry`                                 - Dry run - Will not write anything
-- `--no-download`                         - Disables downloading of missing music files
-- `--no-metadata`                         - Disables filling the IDv3 fields and also fetching the metadata from YouTube and Musicbrainz
-- `--no-lyrics`                           - Disables downloading of lyrics
 - `--http-cache DIRECTORY`                - Directory to use as HTTP cache
 - `--cache-lifetime TIMESPAN`             - Lifetime of a cache entry<br/>
 
@@ -116,11 +109,36 @@ ytsync [ACTION] [OPTIONS]
 
 - `--ignore-meta-warnings`                - Ignores all metadata related warnings
 - `--ignore-match-warnings`               - Ignores all match related warnings
-- `--sync-ignore VALUE`                   - Ignores the specified music from syncing it to other platforms
-- `--save-intermediate-tags`              - Saves IDv3 tags right after they're updated instead of saving them all at the end
-- `--ytdlp ARG`                           - Additional arguments to ytdlp
-- `--fixfile FILE`                        - Path to the file to use as fixfile
 - `--har FILE`                            - Path to save the network log as HAR
+
+- `--youtube-credentials FILE`            - Path to the YouTube credentials file
+
+- `--soundcloud-credentials FILE`         - Path to the SoundCloud credentials file
+- `--soundcloud-cookies FILE`             - Path to the SoundCloud [Netscape cookies file](https://everything.curl.dev/http/cookies/fileformat.html) to use for auth (you can specify multiple) ([Get cookies.txt LOCALLY](https://github.com/kairi003/Get-cookies.txt-LOCALLY#from-webstore))
+- `--soundcloud-debug DIRECTORY`          - Output directory of debug info generated during SoundCloud syncing
+
+- `--spotify-credentials FILE`            - Path to the Spotify credentials file
+- `--spotify-cookies FILE`                - Path to the Spotify [Netscape cookies file](https://everything.curl.dev/http/cookies/fileformat.html) to use for auth (you can specify multiple) ([Get cookies.txt LOCALLY](https://github.com/kairi003/Get-cookies.txt-LOCALLY#from-webstore))
+- `--spotify-debug DIRECTORY`             - Output directory of debug info generated during Spotify syncing
+
+> [!NOTE]
+> For the options where you can specify multiple, you have to write the option name too:
+> Instead of `--playlist meowmeow1 wiwiwi` you should write `--playlist meowmeow1 --playlist wiwiwi`.
+
+#### Options - Sync
+
+- `-p|--playlist URL OR ID`               - Adds the playlist to be synchronized (you can specify multiple)
+- `-o|--output FILE`                      - Output directory of the local music library
+- `--use-cache`                           - Forces to use the cache instead of using the latest YouTube playlist state
+- `--reset-meta`                          - Resets all metadata before doing anything
+- `--no-download`                         - Disables downloading of missing music files
+- `--no-metadata`                         - Disables filling the IDv3 fields and also fetching the metadata from YouTube and Musicbrainz
+- `--no-lyrics`                           - Disables downloading of lyrics
+
+- `--sync-ignore NAME`                    - Ignores the playlist from syncing it to other platforms
+- `--save-intermediate-tags`              - Saves IDv3 tags right after they're updated instead of saving them all at the end
+- `--ytdlp ARG`                           - Additional options for ytdlp
+- `--fixfile FILE`                        - Path to the file to use as fixfile
 
 - `--regenerate-audicous-playlists`       - Regenerates the Audicous playlists
 - `--export-m3u`                          - Exports playlists into [M3U](https://en.wikipedia.org/wiki/M3U) files
@@ -135,23 +153,15 @@ ytsync [ACTION] [OPTIONS]
 - `--analyze-genre-onnx-model FILE`       - Path to the .onnx model file
 - `--analyze-genre-onnx-model-meta FILE`  - Path to the .json model metadata file
 
-- `--youtube-credentials FILE`            - Path to the YouTube credentials file
-
 - `--sync-soundcloud-playlists`           - Synchronizes the YouTube playlists to SoundCloud
-- `--soundcloud-credentials FILE`         - Path to the SoundCloud credentials file
-- `--soundcloud-cookies FILE`             - Path to the SoundCloud [Netscape cookies file](https://everything.curl.dev/http/cookies/fileformat.html) to use for auth (you can specify multiple) ([Get cookies.txt LOCALLY](https://github.com/kairi003/Get-cookies.txt-LOCALLY#from-webstore))
-- `--soundcloud-debug DIRECTORY`          - Output directory of debug info generated during SoundCloud syncing
-- `--soundcloud-sync-ignore VALUE`        - Ignores the playlist from syncing it to SoundCloud (you can specify multiple)
+- `--soundcloud-sync-ignore NAME`         - Ignores the playlist from syncing it to SoundCloud (you can specify multiple)
 
 - `--sync-spotify-playlists`              - Synchronizes the YouTube playlists to Spotify
-- `--spotify-credentials FILE`            - Path to the Spotify credentials file
-- `--spotify-cookies FILE`                - Path to the Spotify [Netscape cookies file](https://everything.curl.dev/http/cookies/fileformat.html) to use for auth (you can specify multiple) ([Get cookies.txt LOCALLY](https://github.com/kairi003/Get-cookies.txt-LOCALLY#from-webstore))
-- `--spotify-debug DIRECTORY`             - Output directory of debug info generated during Spotify syncing
-- `--spotify-sync-ignore VALUE`           - Ignores the playlist from syncing it to Spotify (you can specify multiple)
+- `--spotify-sync-ignore NAME`            - Ignores the playlist from syncing it to Spotify (you can specify multiple)
 
-> [!NOTE]
-> For the arguments where you can specify multiple, you have to write the argument name too:
-> Instead of `--playlist meowmeow1 wiwiwi` you should write `--playlist meowmeow1 --playlist wiwiwi`.
+#### Options - Copy
+
+- `--not-matched FILE`                    - File to write the unmatched tracks
 
 ### Example
 
@@ -168,7 +178,7 @@ This will download the playlist into the `./Music/PLAYLIST_NAME/` directory, whe
 > ytsync -p PLCXNT9D5QsgZZrogN4KV__ImVNQWTmRjs -o ./Music
 > ```
 
-You can also use a config file instead of arguments like this:
+You can also use a config file instead of options like this:
 
 ```bash
 ytsync -c ./config.toml
@@ -183,6 +193,12 @@ output = "./Music"
 ```
 
 Check out the [schema file](https://github.com/banszkyy/YtPlaylist/blob/main/config-schema.json) for more details.
+
+```bash
+ytsync copy -c ./config.toml https://soundcloud.com/me/likes https://youtube.com/playlist?list=PLCXNT9D5QsgZZrogN4KV__ImVNQWTmRjs
+```
+
+This will read your liked tracks on SoundCloud, finds the best matches on YouTube and puts the into the playlist `PLCXNT9D5QsgZZrogN4KV__ImVNQWTmRjs`.
 
 ## Runtime Dependencies
 

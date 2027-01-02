@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Web;
 using Logger;
+using YoutubeExplode.Playlists;
 using YoutubeExplode.Videos;
 using YtPlaylist.SoundCloud;
 
@@ -37,11 +38,18 @@ static class SoundCloudUtils
             searchingMeta = MetaGuesser.Guess(musicFile.TagsFile.Tag);
         }
 
+        return await MatchTrack(searchingMeta, musicFile.Video is not null ? new YouTubeMedia(musicFile.Video) : musicFile.PlaylistVideo is not null ? new YouTubeMedia(musicFile.PlaylistVideo) : null, writer, library, soundCloudClient, arguments, cancellationToken);
+    }
+
+    public static async Task<Track?> MatchTrack(MusicMeta searchingMeta, IUploadedMedia? media, FileWriter? logWriter, Library? library, SoundCloudClient soundCloudClient, AppArguments arguments, CancellationToken cancellationToken = default)
+    {
+        FileWriter? writer = logWriter;
+
         writer?.WriteLine();
-        writer?.WriteLine($"# {musicFile.Meta}");
+        writer?.WriteLine($"# {searchingMeta}");
         writer?.WriteLine();
         writer?.WriteLine("```json");
-        writer?.WriteLine(musicFile.Meta.ToJSON());
+        writer?.WriteLine(searchingMeta.ToJSON());
         writer?.WriteLine("```");
         writer?.WriteLine();
 
@@ -63,10 +71,12 @@ static class SoundCloudUtils
 
         List<string> artistPermalinks = [];
 
-        if (musicFile.Video is not null)
+        var ytMedia = media as YouTubeMedia;
+
+        if (ytMedia is not null)
         {
             Regex soundcloudLinkRegex = new(@"https:\/\/(www.)?soundcloud.com\/([a-z0-9-]*)");
-            foreach (Match url in soundcloudLinkRegex.Matches(musicFile.Video.Description).Select(v => v))
+            foreach (Match url in soundcloudLinkRegex.Matches(ytMedia.Description).Select(v => v))
             {
                 string permalink = url.Groups[2].Value;
                 if (artistPermalinks.Any(v => v == permalink)) continue;
@@ -79,9 +89,9 @@ static class SoundCloudUtils
             }
         }
 
-        if (artistPermalinks.Count == 0)
+        if (artistPermalinks.Count == 0 && library is not null)
         {
-            foreach (Video? video in library.Musics.Where(v => v.Video is not null && musicFile.Video is not null && v.Video.Author.ChannelId.Value == musicFile.Video.Author.ChannelId.Value).Select(v => v.Video))
+            foreach (Video? video in library.Musics.Where(v => v.Video is not null && ytMedia is not null && v.Video.Author.ChannelId.Value == ytMedia.Author.ChannelId.Value).Select(v => v.Video))
             {
                 if (video is null) continue;
 
@@ -126,7 +136,7 @@ static class SoundCloudUtils
 
                 if (item.Network != "youtube") continue;
                 if (item.Username is null) continue;
-                if (!item.Username.Equals(musicFile.PlaylistVideo?.Author.ChannelTitle, StringComparison.InvariantCultureIgnoreCase)) continue;
+                if (!item.Username.Equals(ytMedia?.Author.ChannelTitle, StringComparison.InvariantCultureIgnoreCase)) continue;
 
                 writer?.WriteLine($"**Verified**");
                 writer?.WriteLine();
@@ -170,7 +180,7 @@ static class SoundCloudUtils
                 {
                     Query = queries[i],
                     Limit = 10,
-                    Duration = (musicFile.PlaylistVideo?.Duration.HasValue ?? false) ? musicFile.PlaylistVideo.Duration.Value.TotalMinutes switch
+                    Duration = (media?.Duration.HasValue ?? false) ? media.Duration.Value.TotalMinutes switch
                     {
                         < 2 => DurationFilter.Short,
                         < 10 => DurationFilter.Medium,

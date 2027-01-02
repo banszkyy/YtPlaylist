@@ -51,10 +51,10 @@ sealed partial class SpotifyClient : IDisposable
         }, handlerConfig: c =>
         {
             CookieContainer cookieContainer = new();
-            foreach (NetscapeCookieFile.Cookie cookie in cookies) cookie.AddTo(cookieContainer);
+            foreach (NetscapeCookieFile.Cookie cookie in cookies) cookieContainer.Add(cookie);
             c.CookieContainer = cookieContainer;
             c.UseCookies = true;
-        });
+        }, cooldownMs: 1500);
     }
 
     void PrepareXHRRequest(HttpRequestMessage request)

@@ -53,7 +53,7 @@ sealed class Track : IUploadedMedia
     [JsonPropertyName("user")] public User? User { get; init; }
 
     string? IUploadedMedia.Title => Title;
-    string? IUploadedMedia.Artist => PublisherMetadata?.Artist;
+    string? IUploadedMedia.Artist => PublisherMetadata?.Artist ?? User?.Username;
     string IUploadedMedia.Uri => PermalinkUrl;
     TimeSpan? IUploadedMedia.Duration => Duration.HasValue ? TimeSpan.FromMilliseconds(Duration.Value) : null;
 

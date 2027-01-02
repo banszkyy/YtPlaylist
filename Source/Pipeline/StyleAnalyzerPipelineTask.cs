@@ -18,7 +18,7 @@ sealed class StyleAnalyzerPipelineTask : IPipelineTask<MusicFile>
     const int PatchHop = 62;
     const int M = N / 2;
 
-    readonly AppArguments arguments;
+    readonly AppArgumentsSync arguments;
     readonly InferenceSession session;
 
     readonly float[] _window;
@@ -28,7 +28,7 @@ sealed class StyleAnalyzerPipelineTask : IPipelineTask<MusicFile>
     readonly ImmutableArray<ImmutableArray<float>> _weights; // non-zero weights only
     readonly ImmutableArray<string> _labels;
 
-    public StyleAnalyzerPipelineTask(AppArguments arguments, string onnxModelFilepath, string onnxModelMetaFilepath)
+    public StyleAnalyzerPipelineTask(AppArgumentsSync arguments, string onnxModelFilepath, string onnxModelMetaFilepath)
     {
         this.arguments = arguments;
         session = new InferenceSession(onnxModelFilepath);

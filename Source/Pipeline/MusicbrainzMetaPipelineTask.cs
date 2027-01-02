@@ -7,14 +7,14 @@ namespace YtPlaylist;
 sealed class MusicbrainzMetaPipelineTask : IPipelineTask<MusicFile>
 {
     readonly MusicBrainzClient musicBrainz;
-    readonly AppArguments arguments;
+    readonly AppArgumentsSync arguments;
     readonly HarLogger? har;
     readonly List<Change<MusicFile>> changes;
 
-    public MusicbrainzMetaPipelineTask(AppArguments arguments, HarLogger? har, List<Change<MusicFile>> changes)
+    public MusicbrainzMetaPipelineTask(AppArgumentsSync arguments, HarLogger? har, List<Change<MusicFile>> changes)
     {
-        HttpClient httpClient = HttpClientFactory.Create("MusicBrainz", logger: har);
-        httpClient.DefaultRequestHeaders.Add("User-Agent", App.UserAgent);
+        HttpClient httpClient = HttpClientFactory.Create("MusicBrainz", logger: har, cooldownMs: 2000);
+        httpClient.DefaultRequestHeaders.Add("User-Agent", Program.UserAgent);
         httpClient.BaseAddress = new Uri("https://musicbrainz.org/ws/2/");
 
         musicBrainz = new(httpClient)

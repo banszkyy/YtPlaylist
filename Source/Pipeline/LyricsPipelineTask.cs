@@ -6,11 +6,11 @@ namespace YtPlaylist;
 sealed class LyricsPipelineTask : IPipelineTask<MusicFile>
 {
     readonly LrcLib lrcLib;
-    readonly AppArguments arguments;
+    readonly AppArgumentsSync arguments;
     readonly List<Change<MusicFile>> changes;
     const bool fallbackIfBad = true;
 
-    public LyricsPipelineTask(AppArguments arguments, HarLogger? har, List<Change<MusicFile>> changes)
+    public LyricsPipelineTask(AppArgumentsSync arguments, HarLogger? har, List<Change<MusicFile>> changes)
     {
         lrcLib = new(string.IsNullOrEmpty(arguments.HttpCachePath) ? NullCache.Default : new FileRequestCache(Path.Combine(arguments.HttpCachePath, "LrcLib"))
         {
